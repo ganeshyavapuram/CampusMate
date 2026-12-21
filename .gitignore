@@ -20,6 +20,7 @@ dist/
 *.db
 uploads/
 *service-account*.json
+*firebase-adminsdk*.json
 
 # Local dev-server launcher for Claude (machine-specific paths)
 .claude/launch.json

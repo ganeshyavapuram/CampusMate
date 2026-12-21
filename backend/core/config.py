@@ -11,6 +11,12 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./campusmate.db"
     cors_origins: list[str] = ["http://localhost:4200"]
 
+    # Firebase project whose ID tokens the API accepts (ADR-004). Not a secret: it is also in the front end.
+    firebase_project_id: str = "campusmate-f6440"
+    # Optional path to a Firebase service-account key file, kept outside Git. Verifying ID tokens
+    # does not need it; only Admin SDK calls that change Firebase users do.
+    firebase_credentials_path: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:
