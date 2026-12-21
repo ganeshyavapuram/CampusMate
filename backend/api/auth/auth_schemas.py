@@ -12,3 +12,5 @@ class FirebaseUser(BaseModel):
 
 class MeResponse(BaseModel):
     uid: str
+    name: str
+    email: str
