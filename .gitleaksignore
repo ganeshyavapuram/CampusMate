@@ -1,0 +1,3 @@
+# Findings already reviewed and accepted, one gitleaks fingerprint per line (commit:file:rule:line).
+# Fake unsigned token used by the AUTH-06 test that checks forged tokens are rejected.
+1fcd5bbceee026ab8fd141b99568f927b56105d7:backend/tests/api/auth/test_auth.py:generic-api-key:56

@@ -77,7 +77,7 @@ def test_me_returns_503_when_firebase_keys_are_unreachable(client, db_session, m
 
 # The real Firebase check, without network: malformed tokens fail before any key is fetched,
 # and no service-account key is needed.
-@pytest.mark.parametrize("token", ["", "not-a-token", "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln"])
+@pytest.mark.parametrize("token", ["", "not-a-token", "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln"])  # gitleaks:allow (fake unsigned test token)
 def test_real_verification_rejects_malformed_tokens(token):
     with pytest.raises(InvalidTokenError):
         verify_firebase_token(token)

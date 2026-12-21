@@ -1,9 +1,14 @@
-"""Test setup: every test run uses a fresh temporary SQLite database, never campusmate.db."""
+"""Test setup: every test run uses a fresh temporary SQLite database, never campusmate.db.
+
+Set TEST_DATABASE_URL to run the same tests against another database instead; CI uses it to run
+them a second time on PostgreSQL (ADR-006). Tables are created and dropped by the tests themselves,
+so point it only at an empty database made for testing.
+"""
 import os
 import tempfile
 
 _tmp_dir = tempfile.mkdtemp(prefix="campusmate-tests-")
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_dir}/test.db"
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmp_dir}/test.db"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

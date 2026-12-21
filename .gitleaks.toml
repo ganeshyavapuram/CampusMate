@@ -1,0 +1,10 @@
+# gitleaks secret-scan settings (ADR-027). CI scans the full Git history with these rules.
+# Keep allowlists narrow: one rule and one file each, with the reason written down.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Firebase web config: its apiKey only identifies the Firebase project and is sent to every browser, so it is not a secret (restrict it in Google Cloud instead)"
+targetRules = ["gcp-api-key", "generic-api-key"]
+paths = ['''^frontend/campusmate-web/src/environments/environment(\.development)?\.ts$''']
