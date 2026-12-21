@@ -1,11 +1,29 @@
 """Calls the subject service and turns its errors into HTTP responses."""
+from collections.abc import Callable
+from typing import TypeVar
+
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from api.subjects import subjects_service
-from api.subjects.subjects_schemas import SubjectCreate
-from core.exceptions import ConflictError, RuleViolationError
+from api.subjects.subjects_schemas import SubjectCreate, SubjectDeletePreview, SubjectUpdate
+from core.exceptions import AppError, ConflictError, NotFoundError, RuleViolationError
 from db.models import Subject, User
+
+T = TypeVar("T")
+
+_STATUS = {
+    NotFoundError: status.HTTP_404_NOT_FOUND,
+    ConflictError: status.HTTP_409_CONFLICT,
+    RuleViolationError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+}
+
+
+def _call(action: Callable[[], T]) -> T:
+    try:
+        return action()
+    except AppError as error:
+        raise HTTPException(_STATUS[type(error)], detail=error.message) from None
 
 
 def list_subjects(db: Session, user: User) -> list[Subject]:
@@ -13,9 +31,16 @@ def list_subjects(db: Session, user: User) -> list[Subject]:
 
 
 def create_subject(db: Session, user: User, data: SubjectCreate) -> Subject:
-    try:
-        return subjects_service.create_subject(db, user, data)
-    except ConflictError as error:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail=error.message) from None
-    except RuleViolationError as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=error.message) from None
+    return _call(lambda: subjects_service.create_subject(db, user, data))
+
+
+def update_subject(db: Session, user: User, subject_id: str, data: SubjectUpdate) -> Subject:
+    return _call(lambda: subjects_service.update_subject(db, user, subject_id, data))
+
+
+def delete_preview(db: Session, user: User, subject_id: str) -> SubjectDeletePreview:
+    return _call(lambda: subjects_service.delete_preview(db, user, subject_id))
+
+
+def delete_subject(db: Session, user: User, subject_id: str) -> None:
+    _call(lambda: subjects_service.delete_subject(db, user, subject_id))
