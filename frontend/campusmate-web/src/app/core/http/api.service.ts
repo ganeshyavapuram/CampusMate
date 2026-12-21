@@ -10,6 +10,8 @@ export interface HealthResponse {
 
 export interface MeResponse {
   uid: string;
+  name: string;
+  email: string;
 }
 
 /** Base URL and shared helpers for talking to the FastAPI back end. */
@@ -26,7 +28,7 @@ export class ApiService {
     return this.http.get<HealthResponse>(this.url('/health'));
   }
 
-  /** The signed-in student's Firebase uid, as verified by the back end. */
+  /** The signed-in student, as verified by the back end. Creates their records on first sign-in. */
   me(): Observable<MeResponse> {
     return this.http.get<MeResponse>(this.url('/me'));
   }
