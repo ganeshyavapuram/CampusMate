@@ -19,7 +19,7 @@ Each case is one acceptance criterion from a user story. Fill in **Actual result
 | TC-AUTH-01 | US-001 | System | The login screen shows a "Sign in with Google" button and a one-paragraph introduction to CampusMate. | Login screen renders centered card with title, introduction, and "Sign in with Google" button | Pass |
 | TC-AUTH-02 | US-001 | System | After a successful Google sign-in the student is taken to the dashboard (or to first-time setup, US-004, if they have no subjects). | | Not run |
 | TC-AUTH-03 | US-001 | System | On a student's first sign-in exactly one User record and one GamificationRecord are created; signing in again creates no new records. | | Not run |
-| TC-AUTH-04 | US-001 | Integration | A request to any protected API endpoint without a valid Firebase ID token returns HTTP 401 and no data (TC-01). | | Not run |
+| TC-AUTH-04 | US-001 | Integration | A request to any protected API endpoint without a valid Firebase ID token returns HTTP 401 and no data (TC-01). | Automated: `tests/api/common/test_protected_routes.py` reads every route from the app and checks each non-public one returns 401 with no data, with no token and with a garbage token; it also fails if a new route lacks `get_current_user`. Live API: `GET /api/v1/me` with no token returned 401 `Not signed in.` | Pass |
 | TC-AUTH-05 | US-001 | System | If the student closes the Google pop-up without signing in, they remain on the login screen and no error page is shown. | | Not run |
 | TC-AUTH-06 | US-002 | System | A "Sign out" control is reachable from every screen after sign-in (header or profile menu). | | Not run |
 | TC-AUTH-07 | US-002 | System | Selecting it returns the student to the login screen. | | Not run |
@@ -36,3 +36,4 @@ Each case is one acceptance criterion from a user story. Fill in **Actual result
 | Date | Build or commit | Run by | Cases run | Passed | Failed | Notes |
 |---|---|---|---|---|---|---|
 | 2026-11-01 | feature/auth-02 | Ganesh Yavapuram | 1 | 1 | 0 | TC-AUTH-01 verified via unit tests |
+| 2026-12-21 | feature/auth-08 | Hemanjini Peddireddy | 1 | 1 | 0 | TC-AUTH-04 via pytest (route list read from the app) and a live request to the running API |
