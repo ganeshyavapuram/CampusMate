@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 
 import { ApiService } from '../../../core/http/api.service';
@@ -10,6 +11,7 @@ import { ApiService } from '../../../core/http/api.service';
       <h1>Dashboard</h1>
       <p>You're signed in. Your dashboard is coming soon.</p>
       <p class="status">Back end status: <strong data-testid="backend-status">{{ backendStatus() }}</strong></p>
+      <p class="status">Account id (checked by the back end): <strong data-testid="account-id">{{ accountId() }}</strong></p>
     </main>
   `,
   styles: `
@@ -28,11 +30,16 @@ export class DashboardPage implements OnInit {
   private readonly api = inject(ApiService);
 
   protected readonly backendStatus = signal('checking…');
+  protected readonly accountId = signal('checking…');
 
   ngOnInit(): void {
     this.api.health().subscribe({
       next: (res) => this.backendStatus.set(res.status),
       error: () => this.backendStatus.set('unreachable'),
+    });
+    this.api.me().subscribe({
+      next: (res) => this.accountId.set(res.uid),
+      error: (err: HttpErrorResponse) => this.accountId.set(err.status === 401 ? 'not verified' : 'unavailable'),
     });
   }
 }

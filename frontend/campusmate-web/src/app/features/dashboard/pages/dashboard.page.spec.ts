@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../../environments/environment';
@@ -18,19 +18,34 @@ describe('DashboardPage', () => {
 
   afterEach(() => http.verify());
 
-  function statusAfter(respond: (req: ReturnType<HttpTestingController['expectOne']>) => void): string | null | undefined {
+  function render(respondHealth: (req: TestRequest) => void, respondMe: (req: TestRequest) => void): HTMLElement {
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
-    respond(http.expectOne(`${environment.apiBaseUrl}/health`));
+    respondHealth(http.expectOne(`${environment.apiBaseUrl}/health`));
+    respondMe(http.expectOne(`${environment.apiBaseUrl}/me`));
     fixture.detectChanges();
-    return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="backend-status"]')?.textContent;
+    return fixture.nativeElement as HTMLElement;
   }
 
+  const text = (el: HTMLElement, testId: string) => el.querySelector(`[data-testid="${testId}"]`)?.textContent;
+  const ok = (req: TestRequest) => req.flush({ status: 'ok' });
+  const meOk = (req: TestRequest) => req.flush({ uid: 'student-123' });
+
   it('shows the status returned by the back end', () => {
-    expect(statusAfter((req) => req.flush({ status: 'ok' }))).toBe('ok');
+    expect(text(render(ok, meOk), 'backend-status')).toBe('ok');
   });
 
   it('says the back end is unreachable when the request fails', () => {
-    expect(statusAfter((req) => req.error(new ProgressEvent('error')))).toBe('unreachable');
+    const el = render((req) => req.error(new ProgressEvent('error')), meOk);
+    expect(text(el, 'backend-status')).toBe('unreachable');
+  });
+
+  it('shows the account id the back end verified', () => {
+    expect(text(render(ok, meOk), 'account-id')).toBe('student-123');
+  });
+
+  it('says "not verified" when the back end rejects the token', () => {
+    const el = render(ok, (req) => req.flush({ detail: 'Not signed in.' }, { status: 401, statusText: 'Unauthorized' }));
+    expect(text(el, 'account-id')).toBe('not verified');
   });
 });

@@ -8,6 +8,10 @@ export interface HealthResponse {
   status: string;
 }
 
+export interface MeResponse {
+  uid: string;
+}
+
 /** Base URL and shared helpers for talking to the FastAPI back end. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -20,5 +24,10 @@ export class ApiService {
 
   health(): Observable<HealthResponse> {
     return this.http.get<HealthResponse>(this.url('/health'));
+  }
+
+  /** The signed-in student's Firebase uid, as verified by the back end. */
+  me(): Observable<MeResponse> {
+    return this.http.get<MeResponse>(this.url('/me'));
   }
 }
