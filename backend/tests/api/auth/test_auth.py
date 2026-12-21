@@ -7,29 +7,9 @@ from api.auth.auth_schemas import FirebaseUser
 from api.auth.auth_service import MissingEmailError, get_or_create_user
 from core.security import InvalidTokenError, verify_firebase_token
 from db.models import GamificationRecord, User
+from tests.fakes import bearer
 
 ME = "/api/v1/me"
-
-TOKENS = {
-    "priya-token": {"uid": "student-123", "email": "priya@example.com", "name": "Priya Sharma"},
-    "arjun-token": {"uid": "student-456", "email": "arjun@example.com", "name": "Arjun"},
-}
-
-
-@pytest.fixture()
-def fake_verify(monkeypatch):
-    """Replaces the Firebase check so tests run offline: tokens in TOKENS are valid, anything else is not."""
-
-    def verify(token: str) -> dict:
-        if token in TOKENS:
-            return TOKENS[token]
-        raise InvalidTokenError("bad token")
-
-    monkeypatch.setattr(auth_dependency, "verify_firebase_token", verify)
-
-
-def bearer(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
 
 
 def counts(db) -> tuple[int, int]:

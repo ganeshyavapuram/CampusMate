@@ -32,3 +32,18 @@ def db_session():
     finally:
         session.close()
         Base.metadata.drop_all(engine)
+
+
+@pytest.fixture()
+def fake_verify(monkeypatch):
+    """Replaces the Firebase check: tokens in tests/fakes.py TOKENS are valid, anything else is not."""
+    import api.auth.auth_dependency as auth_dependency
+    from core.security import InvalidTokenError
+    from tests.fakes import TOKENS
+
+    def verify(token: str) -> dict:
+        if token in TOKENS:
+            return TOKENS[token]
+        raise InvalidTokenError("bad token")
+
+    monkeypatch.setattr(auth_dependency, "verify_firebase_token", verify)

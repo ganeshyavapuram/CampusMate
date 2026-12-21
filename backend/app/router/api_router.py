@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 
 from api.auth.auth_route import auth_router
+from api.subjects.subjects_route import subjects_router
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -14,3 +15,4 @@ def health() -> dict[str, str]:
 # Feature routers are added below, one line each, for example:
 # api_router.include_router(subjects_router)
 api_router.include_router(auth_router)
+api_router.include_router(subjects_router)
