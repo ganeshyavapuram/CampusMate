@@ -1,11 +1,12 @@
-"""GAME-01 and GAME-02: XP, streaks and badges against the database (US-034 to US-036, ADR-021)."""
+"""GAME-01, GAME-02 and GAME-05: XP, streaks and badges against the database (US-034 to US-036, ADR-021)."""
 from datetime import date, timedelta
 import pytest
 from sqlalchemy import select
 
 from api.gamification.gamification_rules import XP_ASSIGNMENT, XP_SESSION
-from api.gamification.gamification_service import award_xp, record_activity
-from db.models import GamificationRecord, User, UserBadge, XpEvent
+from api.gamification.gamification_service import award_xp, check_badges, record_activity
+from db.models import GamificationRecord, Note, QuizAttempt, Subject, User, UserBadge, XpEvent
+from tests.fakes import bearer
 
 
 @pytest.fixture()
@@ -91,3 +92,49 @@ def test_seven_days_in_a_row_earn_the_badge_exactly_once(db_session, student):
         record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
     db_session.commit()
     assert badges() == ["7_DAY_STREAK"]
+
+
+# --- GAME-05 --------------------------------------------------------------------------------
+
+
+def test_the_first_completion_unlocks_first_step(db_session, student):
+    assert check_badges(db_session, student.id) == []
+    award_xp(db_session, student.id, "study_session", "s-1", XP_SESSION)
+    assert check_badges(db_session, student.id) == ["First Step"]
+
+
+def test_the_tenth_assignment_unlocks_assignment_ace_once(db_session, student):
+    unlocked = []
+    for n in range(12):
+        award_xp(db_session, student.id, "assignment", f"a-{n}", XP_ASSIGNMENT)
+        unlocked.append(check_badges(db_session, student.id))
+    assert unlocked[9] == ["Assignment Ace"]
+    assert sum("Assignment Ace" in names for names in unlocked) == 1
+
+
+def test_only_a_perfect_quiz_unlocks_perfect_score(db_session, student):
+    subject = Subject(user_id=student.id, name="DBMS")
+    db_session.add(subject)
+    db_session.flush()
+    note = Note(subject_id=subject.id, title="Joins")
+    db_session.add(note)
+    db_session.flush()
+    db_session.add(QuizAttempt(note_id=note.id, score=7, total=8))
+    assert check_badges(db_session, student.id) == []
+    db_session.add(QuizAttempt(note_id=note.id, score=8, total=8))
+    assert check_badges(db_session, student.id) == ["Perfect Score"]
+
+
+def test_the_rewards_endpoint(client, db_session, fake_verify):
+    headers = bearer("priya-token")
+    new = client.get("/api/v1/rewards", headers=headers).json()
+    assert (new["xp_total"], new["level"], new["current_streak"]) == (0, 1, 0)
+    assert len(new["badges"]) == 4 and all(b["earned_at"] is None for b in new["badges"])
+
+    priya = db_session.scalar(select(User))
+    award_xp(db_session, priya.id, "assignment", "a-1", 140)
+    check_badges(db_session, priya.id)
+    db_session.commit()
+    rewards = client.get("/api/v1/rewards", headers=headers).json()
+    assert (rewards["level"], rewards["xp_in_level"], rewards["xp_to_next_level"]) == (2, 40, 60)
+    assert [b["code"] for b in rewards["badges"] if b["earned_at"]] == ["FIRST_STEP"]

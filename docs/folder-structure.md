@@ -115,7 +115,10 @@ A request flows downward only:
 
 1. Imports go downward only. A service never imports a route or controller.
 2. Services raise errors from `core/exceptions.py`; controllers convert them to HTTP responses.
-3. Features do not import each other, with two exceptions: everyone may use `get_current_user` from `api/auth`, and the assignments and planner services may call `gamification_service`.
+3. Features do not import each other, with these exceptions:
+   - everyone may use `get_current_user` from `api/auth`;
+   - the assignments, planner and notes services may call `gamification_service`;
+   - the dashboard service may read through other features' services, because it only combines their data. No feature imports the dashboard.
 4. Only `utils/ai_client.py` calls the AI provider.
 5. Database models live in `db/`, never inside a feature.
 

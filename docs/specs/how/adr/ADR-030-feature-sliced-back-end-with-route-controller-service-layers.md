@@ -77,7 +77,10 @@ PR review checklist: files sit in the right feature folder and follow the naming
 
 ## Amendments
 
-_No amendments yet. Add each one as `### Amendment — YYYY-MM-DD: <what changed and why>`._
+### Amendment — 2026-12-28: two more cross-feature calls (proposed, awaiting team review)
+
+- The notes service may call `gamification_service`, because a perfect quiz unlocks a badge (GAME-05, US-036).
+- The dashboard service may read through other features' services. It only combines their data, and copying the attendance and assignment rules into it would put each rule in two places (DASH-02).
 
 ## Discussion
 
