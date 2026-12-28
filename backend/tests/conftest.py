@@ -10,6 +10,9 @@ import tempfile
 _tmp_dir = tempfile.mkdtemp(prefix="campusmate-tests-")
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmp_dir}/test.db"
 
+# Tests never call the real AI, even when backend/.env holds a key (ADR-028).
+os.environ["OPENROUTER_API_KEY"] = ""
+
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
