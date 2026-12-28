@@ -1,17 +1,17 @@
-<main class="subjects">
+<main class="page">
   <h1>Subjects</h1>
-  <p class="intro">
+  <p class="page-intro">
     Add the subjects you're studying. Mark the ones you find difficult as weak and set exam dates, so your study
     plan focuses on what's coming up.
   </p>
 
   <mat-card appearance="outlined" class="form-card">
     <mat-card-content>
-      <h2 class="form-title">{{ editing() ? 'Edit subject' : 'Add a subject' }}</h2>
+      <h2 class="section-title">{{ editing() ? 'Edit subject' : 'Add a subject' }}</h2>
 
       <form [formGroup]="form" (ngSubmit)="save()" novalidate data-testid="subject-form">
-        <div class="fields">
-          <mat-form-field appearance="outline" class="name-field">
+        <div class="form-fields">
+          <mat-form-field appearance="outline" class="wide">
             <mat-label>Subject name</mat-label>
             <input matInput formControlName="name" autocomplete="off" data-testid="name-input" />
             @if (form.controls.name.hasError('required')) {
@@ -21,7 +21,7 @@
             }
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="date-field">
+          <mat-form-field appearance="outline">
             <mat-label>Exam date</mat-label>
             <input matInput type="date" formControlName="examDate" [min]="today" data-testid="exam-date-input" />
             <mat-hint>Optional</mat-hint>
@@ -39,7 +39,7 @@
           <p class="form-error" role="alert" data-testid="form-error">{{ formError() }}</p>
         }
 
-        <div class="actions">
+        <div class="form-actions">
           @if (editing()) {
             <button mat-button type="button" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
           }
@@ -51,8 +51,8 @@
     </mat-card-content>
   </mat-card>
 
-  <section class="list-section" aria-labelledby="your-subjects">
-    <h2 id="your-subjects">Your subjects</h2>
+  <section aria-labelledby="your-subjects">
+    <h2 id="your-subjects" class="section-title">Your subjects</h2>
 
     @if (loading()) {
       <div class="state"><mat-progress-spinner mode="indeterminate" diameter="32" aria-label="Loading subjects" /></div>
@@ -64,15 +64,15 @@
     } @else if (subjects().length === 0) {
       <app-empty-state icon="menu_book" data-testid="empty-state">No subjects yet. Add your first one above.</app-empty-state>
     } @else {
-      <ul class="subject-list" data-testid="subject-list">
+      <ul class="row-list" data-testid="subject-list">
         @for (subject of subjects(); track subject.id) {
-          <li class="subject-row" animate.enter="row-enter" animate.leave="row-leave" [class.is-editing]="editing()?.id === subject.id" data-testid="subject-row">
-            <div class="subject-info">
+          <li class="row" animate.enter="row-enter" animate.leave="row-leave" [class.is-editing]="editing()?.id === subject.id" data-testid="subject-row">
+            <div class="row-main row-title">
               <span class="subject-name" data-testid="subject-name">{{ subject.name }}</span>
               @if (subject.is_weak_subject) {
-                <span class="weak-label" data-testid="weak-label">Weak</span>
+                <span class="chip chip-warn" data-testid="weak-label">Weak</span>
               }
-              <span class="exam">
+              <span class="muted">
                 @if (subject.exam_date) {
                   Exam {{ subject.exam_date | date: 'd MMM y' }}
                 } @else {

@@ -7,6 +7,7 @@
   overflow-x: auto;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--cm-radius);
+  background: var(--mat-sys-surface);
 }
 
 table {

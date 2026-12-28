@@ -77,7 +77,7 @@ mat-toolbar {
 }
 
 /* When the links don't fit in one line, they move into the menu button. */
-@media (max-width: 1399px) {
+@media (max-width: 1099px) {
   .main-nav {
     display: none;
   }
@@ -87,7 +87,7 @@ mat-toolbar {
   }
 }
 
-@media (min-width: 1400px) {
+@media (min-width: 1100px) {
   .toolbar-menu,
   .backdrop {
     display: none;

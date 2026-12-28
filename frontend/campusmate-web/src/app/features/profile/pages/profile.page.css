@@ -36,6 +36,7 @@ h1 {
   padding: 1rem;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--cm-radius);
+  background: var(--mat-sys-surface);
 }
 
 /* Grey, but with text that is still easy to read. */

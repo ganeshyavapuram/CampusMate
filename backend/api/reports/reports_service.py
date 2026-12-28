@@ -64,7 +64,7 @@ def attendance_report(db: Session, user: User) -> list[AttendanceRow]:
             held=s.total,
             attended=s.attended,
             percentage=s.percentage,
-            status={"none": "No classes yet", "ok": "OK", "at_risk": "At risk"}.get(s.status, f"Below {s.threshold}%"),
+            status={"none": "No classes logged yet", "ok": "OK", "at_risk": "At risk"}.get(s.status, f"Below {s.threshold}%"),
         )
         for s in attendance_service.summarize(db, user)
     ]
