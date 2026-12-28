@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from api.auth.auth_schemas import FirebaseUser
+from api.auth.auth_schemas import FirebaseUser, ProfileUpdate
 from db.models import GamificationRecord, User
 
 _NAME_MAX = 100  # users.name column length
@@ -44,3 +44,16 @@ def get_or_create_user(db: Session, firebase_user: FirebaseUser) -> User:
         if user is None:
             raise
     return user
+
+
+def update_profile(db: Session, user: User, data: ProfileUpdate) -> User:
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(user, field, value)
+    db.commit()
+    return user
+
+
+def delete_account(db: Session, user: User) -> None:
+    """Deletes the student; ON DELETE CASCADE removes everything that belongs to them (ADR-023)."""
+    db.delete(user)
+    db.commit()

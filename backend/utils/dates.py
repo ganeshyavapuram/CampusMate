@@ -9,13 +9,18 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def is_time_zone(name: str) -> bool:
+    """Whether this is a real IANA time zone, such as Asia/Kolkata."""
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError, OSError):  # OSError: a folder such as "Asia"
+        return False
+    return True
+
+
 def local_time(time_zone: str, now: datetime) -> datetime:
     """`now` (an aware datetime) on the student's clock. An unknown zone falls back to UTC."""
-    try:
-        zone = ZoneInfo(time_zone)
-    except (ZoneInfoNotFoundError, ValueError):
-        zone = ZoneInfo("UTC")
-    return now.astimezone(zone)
+    return now.astimezone(ZoneInfo(time_zone if is_time_zone(time_zone) else "UTC"))
 
 
 def today_in(time_zone: str, now: datetime) -> date:
