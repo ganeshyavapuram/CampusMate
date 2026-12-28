@@ -83,13 +83,17 @@ def test_seven_days_in_a_row_earn_the_badge_exactly_once(db_session, student):
     def badges():
         return [b.badge_code for b in db_session.scalars(select(UserBadge))]
 
-    for day in range(6):
+    def active_on(day):
         record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
+        check_badges(db_session, student.id)
+
+    for day in range(6):
+        active_on(day)
     assert badges() == []
     for day in (6, 7):
-        record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
+        active_on(day)
     for day in range(20, 28):  # a second seven-day streak later
-        record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
+        active_on(day)
     db_session.commit()
     assert badges() == ["7_DAY_STREAK"]
 

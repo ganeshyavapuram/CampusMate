@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from api.auth.auth_dependency import get_current_user
 from api.planner import planner_controller
-from api.planner.planner_schemas import GenerateRequest, MissedOut, RegeneratePreview, SessionOut
+from api.planner.planner_schemas import GenerateRequest, MissedOut, RegeneratePreview, SessionCompleted, SessionOut
 from db.database import get_db
 from db.models import User
 
@@ -36,10 +36,10 @@ def generate_plan(
     return planner_controller.generate_plan(db, user, data)
 
 
-@planner_router.post("/sessions/{session_id}/complete", response_model=SessionOut)
+@planner_router.post("/sessions/{session_id}/complete", response_model=SessionCompleted)
 def complete_session(
     session_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> SessionOut:
+) -> SessionCompleted:
     """Marks a session completed. Safe to repeat. 422 for a future session, 409 for a missed one."""
     return planner_controller.complete_session(db, user, session_id)
 

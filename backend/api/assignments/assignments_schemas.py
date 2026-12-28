@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, StringConstraints, model_validator
 
+from api.gamification.gamification_schemas import CompletionReward
+
 AssignmentStatus = Literal["pending", "completed"]
 
 # Surrounding spaces are removed first, so "   " counts as empty and is rejected.
@@ -43,3 +45,7 @@ class AssignmentOut(BaseModel):
     due_date: date
     status: AssignmentStatus
     completed_at: datetime | None
+
+
+class AssignmentCompleted(AssignmentOut):
+    reward: CompletionReward

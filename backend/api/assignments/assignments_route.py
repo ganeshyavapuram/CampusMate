@@ -3,7 +3,13 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from api.assignments import assignments_controller
-from api.assignments.assignments_schemas import AssignmentCreate, AssignmentOut, AssignmentStatus, AssignmentUpdate
+from api.assignments.assignments_schemas import (
+    AssignmentCompleted,
+    AssignmentCreate,
+    AssignmentOut,
+    AssignmentStatus,
+    AssignmentUpdate,
+)
 from api.auth.auth_dependency import get_current_user
 from db.database import get_db
 from db.models import User
@@ -40,10 +46,10 @@ def update_assignment(
     return assignments_controller.update_assignment(db, user, assignment_id, data)
 
 
-@assignments_router.post("/{assignment_id}/complete", response_model=AssignmentOut)
+@assignments_router.post("/{assignment_id}/complete", response_model=AssignmentCompleted)
 def complete_assignment(
     assignment_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> AssignmentOut:
+) -> AssignmentCompleted:
     """Marks it completed. Safe to repeat: a completed assignment stays as it is."""
     return assignments_controller.complete_assignment(db, user, assignment_id)
 

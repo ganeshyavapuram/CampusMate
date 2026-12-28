@@ -4,7 +4,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from api.planner import planner_service
-from api.planner.planner_schemas import GenerateRequest, MissedOut, RegeneratePreview, SessionOut
+from api.planner.planner_schemas import GenerateRequest, MissedOut, RegeneratePreview, SessionCompleted, SessionOut
 from core import http_errors
 from db.models import User
 
@@ -17,7 +17,7 @@ def generate_plan(db: Session, user: User, data: GenerateRequest) -> list[Sessio
     return http_errors.run(lambda: planner_service.generate_plan(db, user, data))
 
 
-def complete_session(db: Session, user: User, session_id: str) -> SessionOut:
+def complete_session(db: Session, user: User, session_id: str) -> SessionCompleted:
     return http_errors.run(lambda: planner_service.complete_session(db, user, session_id))
 
 

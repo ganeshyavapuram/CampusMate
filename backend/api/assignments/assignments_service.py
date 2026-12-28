@@ -4,8 +4,16 @@ from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from api.assignments.assignments_schemas import AssignmentCreate, AssignmentOut, AssignmentStatus, AssignmentUpdate
+from api.assignments.assignments_schemas import (
+    AssignmentCompleted,
+    AssignmentCreate,
+    AssignmentOut,
+    AssignmentStatus,
+    AssignmentUpdate,
+)
 from api.assignments.assignments_validation import due_date_error
+from api.gamification import gamification_service
+from api.gamification.gamification_schemas import CompletionReward
 from core.exceptions import ConflictError, RuleViolationError
 from db.models import Assignment, Subject, User
 from db.ownership import get_owned_child, get_owned_subject
@@ -64,14 +72,20 @@ def update_assignment(
     return _out(db, assignment)
 
 
-def complete_assignment(db: Session, user: User, assignment_id: str) -> AssignmentOut:
-    """Marks it completed. Completing it again changes nothing and is not an error (US-026)."""
+def complete_assignment(
+    db: Session, user: User, assignment_id: str, now: datetime | None = None
+) -> AssignmentCompleted:
+    """Marks it completed and gives the reward, both or neither. Repeating it changes nothing (US-026)."""
+    reward = CompletionReward()
     assignment = _get_assignment(db, user, assignment_id)
     if assignment.status != "completed":
         assignment.status = "completed"
-        assignment.completed_at = utc_now()
+        assignment.completed_at = now or utc_now()
+        reward = gamification_service.reward_completion(
+            db, user, gamification_service.SOURCE_ASSIGNMENT, assignment.id, today_for(user, now)
+        )
         db.commit()
-    return _out(db, assignment)
+    return AssignmentCompleted(**_out(db, assignment).model_dump(), reward=reward)
 
 
 def delete_assignment(db: Session, user: User, assignment_id: str) -> None:

@@ -6,13 +6,14 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from api.gamification import gamification_rules as rules
-from api.gamification.gamification_schemas import BadgeOut, RewardsOut
+from api.gamification.gamification_schemas import BadgeOut, CompletionReward, RewardsOut
 from db.models import GamificationRecord, Note, QuizAttempt, Subject, User, UserBadge, XpEvent
 from db.upsert import insert_if_new
 from utils.dates import today_for
 
 SOURCE_ASSIGNMENT = "assignment"
 SOURCE_SESSION = "study_session"
+POINTS = {SOURCE_ASSIGNMENT: rules.XP_ASSIGNMENT, SOURCE_SESSION: rules.XP_SESSION}
 
 
 def award_xp(db: Session, user_id: str, source_type: str, source_id: str, points: int) -> int:
@@ -35,6 +36,19 @@ def get_record(db: Session, user_id: str) -> GamificationRecord:
     return db.scalar(select(GamificationRecord).where(GamificationRecord.user_id == user_id))
 
 
+def reward_completion(db: Session, user: User, source_type: str, source_id: str, today: date) -> CompletionReward:
+    """XP, streak and badges for finishing one assignment or study session.
+
+    Call it in the same transaction that sets the status, then commit once. An item that was
+    reopened and completed again has had its reward, so it adds nothing, not even to the streak.
+    """
+    xp = award_xp(db, user.id, source_type, source_id, POINTS[source_type])
+    if xp == 0:
+        return CompletionReward()
+    record_activity(db, user.id, today)
+    return CompletionReward(xp_awarded=xp, new_badges=check_badges(db, user.id))
+
+
 def record_activity(db: Session, user_id: str, today: date) -> int:
     """Counts today towards the streak and returns the new streak.
 
@@ -44,7 +58,7 @@ def record_activity(db: Session, user_id: str, today: date) -> int:
     record = get_record(db, user_id)
     record.current_streak = rules.next_streak(record.current_streak, record.last_activity_date, today)
     record.last_activity_date = today
-    check_badges(db, user_id)
+    db.flush()
     return record.current_streak
 
 

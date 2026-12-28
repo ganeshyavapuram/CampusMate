@@ -19,3 +19,10 @@ class RewardsOut(BaseModel):
     xp_to_next_level: int
     current_streak: int
     badges: list[BadgeOut]
+
+
+class CompletionReward(BaseModel):
+    """What finishing an item earned, so the page can say "+20 XP" and "Badge unlocked"."""
+
+    xp_awarded: int = 0
+    new_badges: list[str] = []

@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
+from api.gamification.gamification_schemas import CompletionReward
+
 SessionStatus = Literal["planned", "completed", "missed"]
 
 
@@ -28,6 +30,10 @@ class SessionOut(BaseModel):
     duration_minutes: int
     status: SessionStatus
     not_marked: bool  # still planned although its day has passed (US-013)
+
+
+class SessionCompleted(SessionOut):
+    reward: CompletionReward
 
 
 class MissedOut(BaseModel):

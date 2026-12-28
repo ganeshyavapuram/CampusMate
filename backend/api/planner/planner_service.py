@@ -5,8 +5,10 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from api.gamification import gamification_service
+from api.gamification.gamification_schemas import CompletionReward
 from api.planner.planner_prompts import timetable_prompt
-from api.planner.planner_schemas import GenerateRequest, MissedOut, PlannedSession, SessionOut
+from api.planner.planner_schemas import GenerateRequest, MissedOut, PlannedSession, SessionCompleted, SessionOut
 from api.planner.planner_validation import PlanSubject, timetable_error
 from core.exceptions import (
     AILimitReachedError,
@@ -59,8 +61,9 @@ def generate_plan(db: Session, user: User, data: GenerateRequest, now: datetime 
     return list_sessions(db, user, now=now)
 
 
-def complete_session(db: Session, user: User, session_id: str, now: datetime | None = None) -> SessionOut:
-    """Marks a session dated today or earlier completed. Repeating it changes nothing (US-013)."""
+def complete_session(db: Session, user: User, session_id: str, now: datetime | None = None) -> SessionCompleted:
+    """Marks a session dated today or earlier completed and gives the reward, both or neither (US-013)."""
+    reward = CompletionReward()
     today = today_for(user, now)
     session = _get_session(db, user, session_id)
     if session.status == "missed":
@@ -68,8 +71,11 @@ def complete_session(db: Session, user: User, session_id: str, now: datetime | N
     if session.status == "planned":
         _check_has_started(session, today)
         session.status = "completed"
+        reward = gamification_service.reward_completion(
+            db, user, gamification_service.SOURCE_SESSION, session.id, today
+        )
         db.commit()
-    return _out(db, session, today)
+    return SessionCompleted(**_out(db, session, today).model_dump(), reward=reward)
 
 
 def miss_session(db: Session, user: User, session_id: str, now: datetime | None = None) -> MissedOut:
