@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from api.auth.auth_dependency import get_current_user
 from api.notes import notes_controller
-from api.notes.notes_schemas import NoteDetail, NoteOut
+from api.notes.notes_schemas import NoteDetail, NoteOut, QuestionOut
 from db.database import get_db
 from db.models import User
 
@@ -39,3 +39,11 @@ def create_summary(
 ) -> NoteDetail:
     """Returns the note with its summary, asking the AI only if none is saved. 503 if the AI is unavailable."""
     return notes_controller.create_summary(db, user, note_id)
+
+
+@notes_router.post("/{note_id}/quiz", response_model=list[QuestionOut])
+def create_quiz(
+    note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> list[QuestionOut]:
+    """Returns the note's 8 questions without answers, asking the AI only if no quiz is saved."""
+    return notes_controller.create_quiz(db, user, note_id)

@@ -2,8 +2,8 @@
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
-from api.notes import notes_service
-from api.notes.notes_schemas import NoteDetail, NoteOut
+from api.notes import notes_service, quiz_service
+from api.notes.notes_schemas import NoteDetail, NoteOut, QuestionOut
 from core import http_errors
 from db.models import User
 from utils.file_validation import MAX_BYTES
@@ -25,3 +25,7 @@ def upload_note(db: Session, user: User, subject_id: str, file: UploadFile) -> N
 
 def create_summary(db: Session, user: User, note_id: str) -> NoteDetail:
     return http_errors.run(lambda: notes_service.create_summary(db, user, note_id))
+
+
+def create_quiz(db: Session, user: User, note_id: str) -> list[QuestionOut]:
+    return http_errors.run(lambda: quiz_service.create_quiz(db, user, note_id))

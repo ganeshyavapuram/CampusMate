@@ -1,0 +1,10 @@
+[
+  {"question": "What does normalisation remove?", "options": ["Primary keys", "Repeated data", "Tables", "Indexes"], "correct_index": 1},
+  {"question": "Which rows does an inner join keep?", "options": ["Rows that match in both tables", "All rows of the left table", "All rows of the right table", "No rows"], "correct_index": 0},
+  {"question": "What are joins used on?", "options": ["Files", "Users", "Tables", "Screens"], "correct_index": 2},
+  {"question": "What is repeated data also called?", "options": ["Metadata", "Encryption", "Backup", "Redundancy"], "correct_index": 3},
+  {"question": "Where does normalisation take place?", "options": ["In tables", "In the browser", "On paper only", "In the network"], "correct_index": 0},
+  {"question": "Which join drops rows without a match?", "options": ["Left join", "Inner join", "Full join", "Cross join"], "correct_index": 1},
+  {"question": "What must match in an inner join?", "options": ["Table names", "File sizes", "The join condition", "Row counts"], "correct_index": 2},
+  {"question": "Why remove repeated data?", "options": ["To hide it", "To encrypt it", "To print it", "To avoid inconsistencies"], "correct_index": 3}
+]
