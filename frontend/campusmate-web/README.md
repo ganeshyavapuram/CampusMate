@@ -19,7 +19,7 @@ The back end must be running too (see [backend/README.md](../../backend/README.m
 npx ng serve
 ```
 
-Open <http://localhost:4200>. The page should say **Back end status: ok**. The page reloads by itself when you save a file.
+Open <http://localhost:4200> and sign in with Google. The page reloads by itself when you save a file.
 
 ## Where the API address comes from
 
@@ -53,7 +53,9 @@ src/app/
 ├── app.ts, app.html, app.config.ts   # root component and app-wide providers
 ├── routes/app.routes.ts              # top-level routes; each feature is lazy-loaded
 ├── core/                             # app-wide singletons, loaded once
-│   └── http/api.service.ts           # base URL and the health check
+│   ├── auth/                         # sign-in, route guards and the token on each request
+│   ├── http/                         # expired sign-ins and unexpected errors
+│   └── layout/shell/                 # toolbar, menu and reminder bell
 ├── shared/                           # reusable pieces that know nothing about any feature
 └── features/<feature>/               # one folder per feature: pages, components, services, models
 ```
@@ -75,7 +77,7 @@ npx ng generate service features/subjects/services/subjects
 
 | Problem | Fix |
 |---|---|
-| **Back end status: unreachable** | Start the back end, or make `apiBaseUrl` match its port. |
+| **Can't reach CampusMate right now** | Start the back end, or make `apiBaseUrl` match its port. |
 | `The Angular CLI requires a minimum Node.js version` | Update Node.js to a version listed above. |
 | A Material component shows up unstyled | Import its module (for example `MatButtonModule`) in the component's `imports`. |
 | `Port 4200 is already in use` | Stop the other `ng serve`, or run `npx ng serve --port 4300`. |
