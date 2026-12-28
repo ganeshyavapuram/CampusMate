@@ -6,6 +6,7 @@ from api.attendance.attendance_route import attendance_router
 from api.auth.auth_route import auth_router
 from api.dashboard.dashboard_route import dashboard_router
 from api.gamification.gamification_route import gamification_router
+from api.planner.planner_route import planner_router
 from api.subjects.subjects_route import subjects_router
 from api.subjects.timetable_route import timetable_router
 
@@ -26,3 +27,4 @@ api_router.include_router(timetable_router)
 api_router.include_router(attendance_router)
 api_router.include_router(gamification_router)
 api_router.include_router(dashboard_router)
+api_router.include_router(planner_router)

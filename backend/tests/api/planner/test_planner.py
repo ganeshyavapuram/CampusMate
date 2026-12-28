@@ -1,0 +1,81 @@
+"""Study planner API tests (US-010 to US-015)."""
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from sqlalchemy import select
+
+from db.models import StudySession, Subject, User
+from tests.fakes import bearer
+
+PLANNER = "/api/v1/planner"
+PRIYA = bearer("priya-token")
+ARJUN = bearer("arjun-token")
+TODAY = date(2026, 10, 19)
+
+
+@pytest.fixture()
+def api(client, db_session, fake_verify, monkeypatch):
+    monkeypatch.setattr("utils.dates.utc_now", lambda: datetime(2026, 10, 19, 8, 0, tzinfo=UTC))
+    return client
+
+
+@pytest.fixture()
+def subjects(api, db_session):
+    """Priya's subjects, with the ids that tests/fixtures/timetable_ok.json uses."""
+    api.get("/api/v1/users/me", headers=PRIYA)
+    user = db_session.scalar(select(User))
+    db_session.add_all([
+        Subject(id="dbms", user_id=user.id, name="DBMS", is_weak_subject=True, exam_date=date(2026, 10, 24)),
+        Subject(id="maths", user_id=user.id, name="Maths", exam_date=date(2026, 10, 26)),
+        Subject(id="old", user_id=user.id, name="History", exam_date=date(2026, 10, 18)),
+    ])
+    db_session.commit()
+    return ["dbms", "maths"]
+
+
+def generate(api, subject_ids, hours=2, headers=PRIYA):
+    return api.post(f"{PLANNER}/generate", json={"subject_ids": subject_ids, "daily_hours": hours}, headers=headers)
+
+
+def sessions(api, query="", headers=PRIYA):
+    return api.get(f"{PLANNER}/sessions{query}", headers=headers).json()
+
+
+def test_generating_creates_sessions_ordered_by_date(api, subjects):
+    response = generate(api, subjects)
+    assert response.status_code == 200
+    listed = sessions(api)
+    assert listed == response.json() != []
+    assert [s["scheduled_date"] for s in listed] == sorted(s["scheduled_date"] for s in listed)
+    assert {s["status"] for s in listed} == {"planned"}
+
+
+@pytest.mark.parametrize("hours", [0, -1, 0.7, 12.5])
+def test_invalid_hours_are_rejected(api, subjects, hours):
+    assert generate(api, subjects, hours).status_code == 422
+    assert sessions(api) == []
+
+
+def test_choosing_no_subject_or_one_whose_exam_has_passed_is_rejected(api, subjects):
+    assert generate(api, []).status_code == 422
+    response = generate(api, ["dbms", "old"])
+    assert response.status_code == 422
+    assert "History" in response.json()["detail"]
+    assert sessions(api) == []
+
+
+def test_another_students_subjects_and_sessions_are_out_of_reach(api, subjects):
+    generate(api, subjects)
+    assert generate(api, subjects, headers=ARJUN).status_code == 404
+    assert sessions(api, headers=ARJUN) == []
+
+
+def test_one_week_can_be_requested(api, subjects, db_session):
+    db_session.add_all(
+        StudySession(subject_id="dbms", scheduled_date=TODAY + timedelta(days=d), duration_minutes=30)
+        for d in (-1, 0, 6, 7)
+    )
+    db_session.commit()
+    week = sessions(api, "?start=2026-10-19&end=2026-10-25")
+    assert [s["scheduled_date"] for s in week] == ["2026-10-19", "2026-10-25"]
+    assert [s["not_marked"] for s in sessions(api)] == [True, False, False, False]
