@@ -1,15 +1,5 @@
 """Pure subject rules: no database, no HTTP."""
-from datetime import date, datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-
-def today_in(time_zone: str, now: datetime) -> date:
-    """The student's calendar date at `now` (an aware datetime). An unknown zone falls back to UTC."""
-    try:
-        zone = ZoneInfo(time_zone)
-    except (ZoneInfoNotFoundError, ValueError):
-        zone = ZoneInfo("UTC")
-    return now.astimezone(zone).date()
+from datetime import date
 
 
 def exam_date_error(exam_date: date | None, today: date) -> str | None:

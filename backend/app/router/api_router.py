@@ -1,6 +1,7 @@
 """Main router: every feature's routes are included here under /api/v1 (ADR-025, ADR-030)."""
 from fastapi import APIRouter
 
+from api.assignments.assignments_route import assignments_router
 from api.auth.auth_route import auth_router
 from api.subjects.subjects_route import subjects_router
 
@@ -16,3 +17,4 @@ def health() -> dict[str, str]:
 # api_router.include_router(subjects_router)
 api_router.include_router(auth_router)
 api_router.include_router(subjects_router)
+api_router.include_router(assignments_router)

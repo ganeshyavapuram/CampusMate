@@ -1,27 +1,21 @@
 """Subject business rules and queries. Every query is limited to the signed-in student (ADR-011)."""
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from api.subjects.subjects_schemas import SubjectCreate, SubjectDeletePreview, SubjectUpdate
-from api.subjects.subjects_validation import exam_date_error, today_in
-from core.exceptions import ConflictError, NotFoundError, RuleViolationError
+from api.subjects.subjects_validation import exam_date_error
+from core.exceptions import ConflictError, RuleViolationError
 from db.models import Assignment, Attendance, Note, StudySession, Subject, User
+from db.ownership import get_owned_subject
+from utils.dates import today_for
 
 
 def list_subjects(db: Session, user: User) -> list[Subject]:
     """The student's subjects, A to Z ignoring case."""
     query = select(Subject).where(Subject.user_id == user.id).order_by(func.lower(Subject.name), Subject.id)
     return list(db.scalars(query))
-
-
-def get_subject(db: Session, user: User, subject_id: str) -> Subject:
-    """The student's own subject. Someone else's id is treated as missing, so it reveals nothing (ADR-011)."""
-    subject = db.scalar(select(Subject).where(Subject.id == subject_id, Subject.user_id == user.id))
-    if subject is None:
-        raise NotFoundError("Subject not found.")
-    return subject
 
 
 def create_subject(db: Session, user: User, data: SubjectCreate, now: datetime | None = None) -> Subject:
@@ -42,7 +36,7 @@ def create_subject(db: Session, user: User, data: SubjectCreate, now: datetime |
 def update_subject(
     db: Session, user: User, subject_id: str, data: SubjectUpdate, now: datetime | None = None
 ) -> Subject:
-    subject = get_subject(db, user, subject_id)
+    subject = get_owned_subject(db, user, subject_id)
     changes = data.model_dump(include=data.model_fields_set)
 
     # Only a newly chosen date is checked, so a subject whose exam has passed can still be renamed.
@@ -58,7 +52,7 @@ def update_subject(
 
 
 def delete_preview(db: Session, user: User, subject_id: str) -> SubjectDeletePreview:
-    subject = get_subject(db, user, subject_id)
+    subject = get_owned_subject(db, user, subject_id)
 
     def count(model) -> int:
         return db.scalar(select(func.count()).select_from(model).where(model.subject_id == subject.id))
@@ -73,13 +67,13 @@ def delete_preview(db: Session, user: User, subject_id: str) -> SubjectDeletePre
 
 def delete_subject(db: Session, user: User, subject_id: str) -> None:
     """Deletes the subject; the database's ON DELETE CASCADE removes its records (ADR-023)."""
-    subject = get_subject(db, user, subject_id)
+    subject = get_owned_subject(db, user, subject_id)
     db.delete(subject)
     db.commit()
 
 
 def _check_exam_date(user: User, exam_date, now: datetime | None) -> None:
-    error = exam_date_error(exam_date, today_in(user.time_zone, now or datetime.now(UTC)))
+    error = exam_date_error(exam_date, today_for(user, now))
     if error:
         raise RuleViolationError(error)
 

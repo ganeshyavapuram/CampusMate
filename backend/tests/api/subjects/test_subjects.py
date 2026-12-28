@@ -4,9 +4,10 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
-from api.subjects.subjects_validation import exam_date_error, today_in
+from api.subjects.subjects_validation import exam_date_error
 from db.models import Assignment, Attendance, Note, StudySession, Subject, User
 from tests.fakes import bearer
+from utils.dates import today_in
 
 SUBJECTS = "/api/v1/subjects"
 PRIYA = bearer("priya-token")
