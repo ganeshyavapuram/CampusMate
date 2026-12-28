@@ -1,6 +1,7 @@
 """App settings, read from environment variables and backend/.env (ADR-027)."""
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,9 @@ class Settings(BaseSettings):
     # Optional path to a Firebase service-account key file, kept outside Git. Verifying ID tokens
     # does not need it; only Admin SDK calls that change Firebase users do.
     firebase_credentials_path: str | None = None
+
+    # Attendance students must keep, in percent (ADR-013).
+    attendance_threshold_percent: int = Field(default=75, ge=1, le=99)
 
 
 @lru_cache
