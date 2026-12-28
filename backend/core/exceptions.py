@@ -29,3 +29,7 @@ class AIUnavailableError(AppError):
         self, message: str = "The AI service is unavailable right now. Nothing was changed. Please try again later."
     ) -> None:
         super().__init__(message)
+
+
+class AILimitReachedError(AppError):
+    """The student has used today's AI requests. Becomes 429 (ADR-024)."""

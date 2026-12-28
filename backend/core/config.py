@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     ai_model: str = ""
     ai_fallback_models: str = ""  # comma-separated, tried in order (ADR-018)
+    # AI requests each student may make per day, because the free quota is shared (ADR-024).
+    ai_daily_limit: int = Field(default=20, ge=1)
 
     @property
     def ai_models(self) -> list[str]:

@@ -38,6 +38,30 @@ def db_session():
 
 
 @pytest.fixture()
+def fake_ai(monkeypatch):
+    """Replaces the AI: put replies (or exceptions) in fake_ai.replies; fake_ai.prompts holds what was asked."""
+    from core.exceptions import AIUnavailableError
+    from utils import ai_client
+
+    class FakeAI:
+        def __init__(self) -> None:
+            self.replies: list = []
+            self.prompts: list[str] = []
+
+        def ask(self, prompt: str) -> str:
+            self.prompts.append(prompt)
+            reply = self.replies.pop(0) if self.replies else AIUnavailableError()
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+    fake = FakeAI()
+    monkeypatch.setattr(ai_client, "is_configured", lambda: True)
+    monkeypatch.setattr(ai_client, "ask_ai", fake.ask)
+    return fake
+
+
+@pytest.fixture()
 def fake_verify(monkeypatch):
     """Replaces the Firebase check: tokens in tests/fakes.py TOKENS are valid, anything else is not."""
     import api.auth.auth_dependency as auth_dependency

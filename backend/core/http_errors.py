@@ -4,7 +4,14 @@ from typing import TypeVar
 
 from fastapi import HTTPException, status
 
-from core.exceptions import AIUnavailableError, AppError, ConflictError, NotFoundError, RuleViolationError
+from core.exceptions import (
+    AILimitReachedError,
+    AIUnavailableError,
+    AppError,
+    ConflictError,
+    NotFoundError,
+    RuleViolationError,
+)
 
 T = TypeVar("T")
 
@@ -12,6 +19,7 @@ _STATUS: dict[type[AppError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
     RuleViolationError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    AILimitReachedError: status.HTTP_429_TOO_MANY_REQUESTS,
     AIUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
