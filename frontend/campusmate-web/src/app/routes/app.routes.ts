@@ -42,6 +42,10 @@ export const routes: Routes = [
         loadChildren: () => import('../features/notes/notes.routes').then((m) => m.NOTES_ROUTES),
       },
       {
+        path: 'reports',
+        loadChildren: () => import('../features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
+      },
+      {
         path: 'profile',
         loadComponent: () => import('../features/profile/pages/profile.page').then((m) => m.ProfilePage),
       },

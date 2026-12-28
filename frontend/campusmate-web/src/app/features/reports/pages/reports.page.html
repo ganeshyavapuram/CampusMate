@@ -1,0 +1,68 @@
+<main class="page">
+  <h1>Reports</h1>
+  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Reports" class="no-print">
+    @for (tab of tabs; track tab.name) {
+      <a mat-tab-link [routerLink]="['/reports', tab.name]" [active]="tab.name === name()">{{ tab.label }}</a>
+    }
+  </nav>
+  <mat-tab-nav-panel #panel>
+    <h2 class="section-title title" data-testid="report-title">{{ title() }}</h2>
+
+    @if (name() === 'weekly') {
+      <app-week-nav [monday]="monday()" (mondayChange)="showWeek($event)" />
+    }
+    @if (hasSubjectFilter()) {
+      <mat-form-field appearance="outline" class="no-print">
+        <mat-label>Subject</mat-label>
+        <mat-select [value]="subjectId()" (valueChange)="showSubject($event)" data-testid="subject-filter">
+          <mat-option value="">All subjects</mat-option>
+          @for (subject of subjects(); track subject.id) {
+            <mat-option [value]="subject.id">{{ subject.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <app-load-state [loading]="!table() && !loadError()" [error]="loadError()" label="Loading report" (retry)="load()">
+      @if (table(); as t) {
+        @if (t.note) {
+          <p data-testid="note">{{ t.note }}</p>
+        }
+        @if (t.rows.length > 0) {
+          <div class="table" role="region" tabindex="0" [attr.aria-label]="title()">
+            <table>
+              <thead>
+                <tr>
+                  @for (header of t.headers; track header) {
+                    <th scope="col">{{ header }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of t.rows; track $index) {
+                  <tr data-testid="row">
+                    @for (cell of row; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="state" data-testid="empty">Nothing to report yet</p>
+        }
+        <div class="form-actions no-print">
+          <button mat-button type="button" (click)="print()" data-testid="print">
+            <mat-icon>print</mat-icon>
+            Print
+          </button>
+          <button mat-stroked-button type="button" [disabled]="downloading()" (click)="download()" data-testid="csv">
+            <mat-icon>download</mat-icon>
+            Download CSV
+          </button>
+        </div>
+      }
+    </app-load-state>
+  </mat-tab-nav-panel>
+</main>

@@ -1,11 +1,3 @@
-.week-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
-}
-
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

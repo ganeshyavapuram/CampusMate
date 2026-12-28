@@ -1,0 +1,39 @@
+.title {
+  margin-top: 1.5rem;
+}
+
+/* A wide table scrolls inside its own box, so the page never scrolls sideways. */
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  min-width: 5rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-weight: 600;
+}
+
+tbody tr {
+  border-top: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+}
+
+@media print {
+  .table {
+    overflow: visible;
+    border: none;
+  }
+}

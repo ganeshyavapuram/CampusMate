@@ -14,7 +14,7 @@ Written test cases for every feature, kept in the same feature folders as the ba
 | [`assignments/`](assignments/assignments-test-cases.md) | Assignments | `backend/tests/api/assignments/` | `frontend/campusmate-web/src/app/features/assignments/` |
 | [`attendance/`](attendance/attendance-test-cases.md) | Attendance | `backend/tests/api/attendance/` | `frontend/campusmate-web/src/app/features/attendance/` |
 | [`gamification/`](gamification/gamification-test-cases.md) | Rewards: XP, streaks, levels and badges | `backend/tests/api/gamification/` | `frontend/campusmate-web/src/app/features/profile/` |
-| [`reports/`](reports/reports-test-cases.md) | Reports | `not decided yet` | `not decided yet` |
+| [`reports/`](reports/reports-test-cases.md) | Reports | `backend/tests/api/reports/` | `frontend/campusmate-web/src/app/features/reports/` |
 | [`common/`](common/common-test-cases.md) | Rules for every feature | `backend/tests/api/common/` | `every feature folder` |
 
 ## How a test case is written

@@ -36,6 +36,7 @@ export class ShellComponent {
     { path: '/attendance', label: 'Attendance', icon: 'how_to_reg' },
     { path: '/planner', label: 'Planner', icon: 'event_note' },
     { path: '/notes', label: 'Notes', icon: 'description' },
+    { path: '/reports', label: 'Reports', icon: 'bar_chart' },
     { path: '/profile', label: 'Profile', icon: 'person' },
   ];
 
