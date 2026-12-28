@@ -99,3 +99,47 @@ def test_other_students_subjects_are_out_of_reach(api):
     assert log(api, dbms, headers=ARJUN).status_code == 404
     log(api, dbms)
     assert summary(api, ARJUN) == []
+
+
+# --- ATT-05 ---------------------------------------------------------------------------------
+
+
+def records(api, subject_id, headers=PRIYA):
+    return api.get(ATTENDANCE, params={"subject_id": subject_id}, headers=headers)
+
+
+def test_the_history_is_newest_first(api):
+    dbms = add_subject(api)
+    for days_ago in (3, 0, 5):
+        log(api, dbms, days_ago)
+    dates = [r["date"] for r in records(api, dbms).json()]
+    assert dates == sorted(dates, reverse=True) and len(dates) == 3
+
+
+def test_switching_an_absence_to_present_turns_17_of_24_into_18(api, db_session):
+    dbms = add_subject(api)
+    fill(db_session, dbms, 17, 24)
+    absent = next(r for r in records(api, dbms).json() if not r["present"])
+    response = api.patch(f"{ATTENDANCE}/{absent['id']}", json={"present": True}, headers=PRIYA)
+    assert response.status_code == 200
+    changed = response.json()["summary"]
+    assert (changed["attended"], changed["total"], changed["status"]) == (18, 24, "at_risk")
+
+
+def test_deleting_a_record_lowers_the_total_by_one(api, db_session):
+    dbms = add_subject(api)
+    fill(db_session, dbms, 17, 24)
+    record_id = records(api, dbms).json()[0]["id"]
+    response = api.delete(f"{ATTENDANCE}/{record_id}", headers=PRIYA)
+    assert response.status_code == 200
+    assert response.json()["total"] == 23
+    assert api.delete(f"{ATTENDANCE}/{record_id}", headers=PRIYA).status_code == 404
+
+
+def test_another_student_cannot_read_or_change_my_records(api):
+    dbms = add_subject(api)
+    record_id = log(api, dbms).json()["record"]["id"]
+    assert records(api, dbms, ARJUN).status_code == 404
+    assert api.patch(f"{ATTENDANCE}/{record_id}", json={"present": False}, headers=ARJUN).status_code == 404
+    assert api.delete(f"{ATTENDANCE}/{record_id}", headers=ARJUN).status_code == 404
+    assert records(api, dbms).json()[0]["present"] is True

@@ -12,6 +12,10 @@ class AttendanceCreate(BaseModel):
     present: bool
 
 
+class AttendanceUpdate(BaseModel):
+    present: bool
+
+
 class AttendanceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

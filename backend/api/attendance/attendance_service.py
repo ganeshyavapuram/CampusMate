@@ -6,11 +6,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from api.attendance import attendance_calculations as calc
-from api.attendance.attendance_schemas import AttendanceChange, AttendanceCreate, AttendanceOut, SubjectSummary
+from api.attendance.attendance_schemas import (
+    AttendanceChange,
+    AttendanceCreate,
+    AttendanceOut,
+    AttendanceUpdate,
+    SubjectSummary,
+)
 from core.config import get_settings
 from core.exceptions import ConflictError, RuleViolationError
 from db.models import Attendance, Subject, User
-from db.ownership import get_owned_subject
+from db.ownership import get_owned_child, get_owned_subject
 from db.timetable import next_class_dates
 from utils.dates import today_for
 
@@ -32,6 +38,30 @@ def record_attendance(
             f"You've already logged {subject.name} for {data.date.day} {data.date:%b %Y}."
         ) from None
     return AttendanceChange(record=AttendanceOut.model_validate(record), summary=_summary_of(db, user, subject.id))
+
+
+def list_records(db: Session, user: User, subject_id: str) -> list[Attendance]:
+    """One subject's records, newest first (US-031)."""
+    subject = get_owned_subject(db, user, subject_id)
+    return list(db.scalars(select(Attendance).where(Attendance.subject_id == subject.id).order_by(Attendance.date.desc())))
+
+
+def update_record(db: Session, user: User, record_id: str, data: AttendanceUpdate) -> AttendanceChange:
+    record = get_owned_child(db, user, Attendance, record_id, "Attendance record")
+    record.present = data.present
+    db.commit()
+    return AttendanceChange(
+        record=AttendanceOut.model_validate(record), summary=_summary_of(db, user, record.subject_id)
+    )
+
+
+def delete_record(db: Session, user: User, record_id: str) -> SubjectSummary:
+    """Deletes the record and returns its subject's recalculated summary."""
+    record = get_owned_child(db, user, Attendance, record_id, "Attendance record")
+    subject_id = record.subject_id
+    db.delete(record)
+    db.commit()
+    return _summary_of(db, user, subject_id)
 
 
 def summarize(db: Session, user: User, subject_id: str | None = None) -> list[SubjectSummary]:
