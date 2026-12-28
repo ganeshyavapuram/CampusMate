@@ -4,7 +4,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from api.planner import planner_service
-from api.planner.planner_schemas import GenerateRequest, MissedOut, SessionOut
+from api.planner.planner_schemas import GenerateRequest, MissedOut, RegeneratePreview, SessionOut
 from core import http_errors
 from db.models import User
 
@@ -23,3 +23,15 @@ def complete_session(db: Session, user: User, session_id: str) -> SessionOut:
 
 def miss_session(db: Session, user: User, session_id: str) -> MissedOut:
     return http_errors.run(lambda: planner_service.miss_session(db, user, session_id))
+
+
+def preview_regenerate(db: Session, user: User) -> RegeneratePreview:
+    return RegeneratePreview(sessions_to_replace=planner_service.count_replaceable(db, user))
+
+
+def regenerate_plan(db: Session, user: User) -> list[SessionOut]:
+    return http_errors.run(lambda: planner_service.regenerate_plan(db, user))
+
+
+def list_unmarked(db: Session, user: User) -> list[SessionOut]:
+    return planner_service.list_unmarked(db, user)

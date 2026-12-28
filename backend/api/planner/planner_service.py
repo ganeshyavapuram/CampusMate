@@ -2,7 +2,7 @@
 import logging
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from api.planner.planner_prompts import timetable_prompt
@@ -93,6 +93,32 @@ def miss_session(db: Session, user: User, session_id: str, now: datetime | None 
         reason = error.message if isinstance(error, AILimitReachedError) else REPLAN_FAILED
         return MissedOut(session=_out(db, session, today), replanned=False, message=reason)
     return MissedOut(session=_out(db, session, today), replanned=True, message=None)
+
+
+def count_replaceable(db: Session, user: User, now: datetime | None = None) -> int:
+    """How many sessions regenerating would replace (US-015)."""
+    return len(_planned_from(db, user, today_for(user, now)))
+
+
+def regenerate_plan(db: Session, user: User, now: datetime | None = None) -> list[SessionOut]:
+    """A new plan from the current subjects, exam dates, weak flags and saved hours (US-015)."""
+    today = today_for(user, now)
+    if user.daily_study_hours is None:
+        raise RuleViolationError("Choose your study hours per day first.")
+    query = select(Subject.id).where(
+        Subject.user_id == user.id, or_(Subject.exam_date.is_(None), Subject.exam_date >= today)
+    )
+    subject_ids = set(db.scalars(query))
+    if not subject_ids:
+        raise RuleViolationError("Add a subject with an upcoming exam first.")
+    _replace_plan(db, user, subject_ids, user.daily_study_hours, today)
+    return list_sessions(db, user, now=now)
+
+
+def list_unmarked(db: Session, user: User, now: datetime | None = None) -> list[SessionOut]:
+    """Planned sessions from past days. Their status is never changed automatically (US-013)."""
+    yesterday = today_for(user, now) - timedelta(days=1)
+    return [s for s in list_sessions(db, user, end=yesterday, now=now) if s.not_marked]
 
 
 def _replan_remaining(db: Session, user: User, missed_subject_id: str, today: date) -> None:

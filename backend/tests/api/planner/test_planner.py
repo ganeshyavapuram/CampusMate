@@ -220,3 +220,48 @@ def test_another_students_session_is_not_found(api, subjects, db_session):
     (session_id,) = add_sessions(db_session, (0, "planned"))
     assert mark(api, session_id, "complete", ARJUN).status_code == 404
     assert mark(api, session_id, "missed", ARJUN).status_code == 404
+
+
+# --- PLAN-07: regenerate and not marked --------------------------------------------------------
+
+
+def save_hours(api, hours=2):
+    assert api.patch("/api/v1/users/me", json={"daily_study_hours": hours}, headers=PRIYA).status_code == 200
+
+
+def test_the_preview_counts_exactly_what_regenerating_replaces(api, subjects, db_session, ai):
+    save_hours(api)
+    kept = add_sessions(db_session, (-1, "planned"), (0, "completed"), (-3, "missed"))
+    replaced = add_sessions(db_session, (0, "planned"), (4, "planned"))
+    preview = api.get(f"{PLANNER}/regenerate-preview", headers=PRIYA).json()
+    assert preview == {"sessions_to_replace": 2}
+
+    assert api.post(f"{PLANNER}/regenerate", headers=PRIYA).status_code == 200
+    after = by_id(api)
+    assert set(kept) <= set(after) and not set(replaced) & set(after)
+    assert [after[i]["status"] for i in kept] == ["planned", "completed", "missed"]
+    assert '"old"' not in ai.prompts[0]
+
+
+def test_a_failed_regenerate_leaves_the_plan_unchanged(api, subjects, db_session, ai):
+    save_hours(api)
+    add_sessions(db_session, (0, "planned"), (4, "planned"))
+    before = sessions(api)
+    ai.replies = [AIUnavailableError()]
+    assert api.post(f"{PLANNER}/regenerate", headers=PRIYA).status_code == 503
+    assert sessions(api) == before
+
+
+def test_regenerating_needs_hours_and_a_subject(api, subjects, ai):
+    assert api.post(f"{PLANNER}/regenerate", headers=PRIYA).status_code == 422
+    api.patch("/api/v1/users/me", json={"daily_study_hours": 2}, headers=ARJUN)
+    assert api.post(f"{PLANNER}/regenerate", headers=ARJUN).status_code == 422
+    assert ai.prompts == []
+
+
+def test_unmarked_lists_only_past_planned_sessions_and_keeps_their_status(api, subjects, db_session):
+    yesterday, *_ = add_sessions(db_session, (-1, "planned"), (-1, "completed"), (0, "planned"), (1, "planned"))
+    for _ in range(2):
+        unmarked = api.get(f"{PLANNER}/unmarked", headers=PRIYA).json()
+        assert [(s["id"], s["status"]) for s in unmarked] == [(yesterday, "planned")]
+    assert api.get(f"{PLANNER}/unmarked", headers=ARJUN).json() == []

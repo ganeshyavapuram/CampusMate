@@ -34,3 +34,7 @@ class MissedOut(BaseModel):
     session: SessionOut
     replanned: bool  # False: the old plan is unchanged; send the request again to retry
     message: str | None
+
+
+class RegeneratePreview(BaseModel):
+    sessions_to_replace: int
