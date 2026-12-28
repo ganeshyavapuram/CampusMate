@@ -48,3 +48,26 @@ class QuestionOut(BaseModel):
 
     question: str
     options: list[str]
+
+
+class AttemptCreate(BaseModel):
+    """The chosen option (0 to 3) for each question in order; null for an unanswered one."""
+
+    answers: list[Annotated[int, Field(ge=0, le=3)] | None]
+
+
+class AttemptOut(BaseModel):
+    id: str
+    score: int
+    total: int
+    taken_at: UtcDateTime
+
+
+class AttemptResult(AttemptOut):
+    correct_answers: list[int]
+    new_badges: list[str]
+
+
+class AttemptHistory(BaseModel):
+    attempts: list[AttemptOut]  # newest first
+    best: AttemptOut | None

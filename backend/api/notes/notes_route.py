@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from api.auth.auth_dependency import get_current_user
 from api.notes import notes_controller
-from api.notes.notes_schemas import NoteDetail, NoteOut, QuestionOut
+from api.notes.notes_schemas import AttemptCreate, AttemptHistory, AttemptResult, NoteDetail, NoteOut, QuestionOut
 from db.database import get_db
 from db.models import User
 
@@ -47,3 +47,21 @@ def create_quiz(
 ) -> list[QuestionOut]:
     """Returns the note's 8 questions without answers, asking the AI only if no quiz is saved."""
     return notes_controller.create_quiz(db, user, note_id)
+
+
+@notes_router.post(
+    "/{note_id}/quiz/attempts", response_model=AttemptResult, status_code=status.HTTP_201_CREATED
+)
+def submit_attempt(
+    note_id: str, data: AttemptCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> AttemptResult:
+    """Marks and saves an attempt, and returns the right answer to every question."""
+    return notes_controller.submit_attempt(db, user, note_id, data)
+
+
+@notes_router.get("/{note_id}/quiz/attempts", response_model=AttemptHistory)
+def list_attempts(
+    note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> AttemptHistory:
+    """Past attempts, newest first, and the best one."""
+    return notes_controller.list_attempts(db, user, note_id)
