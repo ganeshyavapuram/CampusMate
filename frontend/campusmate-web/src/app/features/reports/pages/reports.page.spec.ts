@@ -51,7 +51,7 @@ describe('ReportsPage', () => {
       { subject_name: 'DBMS', held: 4, attended: 3, percentage: 75, status: 'At risk' },
       { subject_name: 'Java', held: 0, attended: 0, percentage: null, status: 'No classes logged yet' },
     ]);
-    expect(cells(page)).toEqual(['DBMS', '4', '3', '75%', 'At risk']);
+    expect(cells(page)).toEqual(['DBMS', '4', '3', '75.0%', 'At risk']);
     expect(cells(page, 1)).toEqual(['Java', '0', '0', '–', 'No classes logged yet']);
     expect(page.all('subject-filter').length).toBe(0);
   });

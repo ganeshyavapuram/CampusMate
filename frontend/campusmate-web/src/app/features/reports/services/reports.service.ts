@@ -26,7 +26,7 @@ export class ReportsService {
         return this.get<AttendanceRow[]>(name, filter).pipe(
           map((rows) => ({
             headers: ['Subject', 'Classes held', 'Attended', 'Percentage', 'Status'],
-            rows: rows.map((r) => [r.subject_name, r.held, r.attended, percent(r.percentage), r.status]),
+            rows: rows.map((r) => [r.subject_name, r.held, r.attended, r.percentage === null ? '–' : `${r.percentage.toFixed(1)}%`, r.status]),
           })),
         );
       case 'assignments':
