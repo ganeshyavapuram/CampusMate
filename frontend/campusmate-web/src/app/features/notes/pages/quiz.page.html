@@ -1,0 +1,70 @@
+<main class="page">
+  <a [routerLink]="['/notes', id()]">← Back to the note</a>
+  <h1>Quiz</h1>
+
+  @if (loading()) {
+    <app-ai-progress label="Getting your quiz ready…" />
+  } @else if (error()) {
+    <div class="state" role="alert">
+      <p data-testid="quiz-error">{{ error() }}</p>
+      <button mat-stroked-button type="button" (click)="load()" data-testid="retry">Retry</button>
+    </div>
+  } @else if (result(); as r) {
+    <h2 class="score" tabindex="-1" data-testid="score">{{ r.score }} / {{ r.total }} correct</h2>
+    <ol class="review">
+      @for (question of questions(); track $index; let i = $index) {
+        <li data-testid="review">
+          <p class="question">
+            {{ question.question }}
+            @if (answers()[i] === r.correct_answers[i]) {
+              <span class="chip chip-good">Correct</span>
+            } @else {
+              <span class="chip chip-bad">{{ answers()[i] === null ? 'Not answered' : 'Wrong' }}</span>
+            }
+          </p>
+          @if (answers()[i] !== null && answers()[i] !== r.correct_answers[i]) {
+            <p>Your answer: {{ question.options[answers()[i]!] }}</p>
+          }
+          <p>
+            Correct answer: <strong>{{ question.options[r.correct_answers[i]] }}</strong>
+          </p>
+        </li>
+      }
+    </ol>
+    <div class="form-actions">
+      <a mat-button [routerLink]="['/notes', id()]">Done</a>
+      <button mat-flat-button type="button" (click)="restart()" data-testid="restart">Try again</button>
+    </div>
+  } @else {
+    <p class="muted" data-testid="progress">Question {{ index() + 1 }} of {{ questions().length }}</p>
+    <mat-progress-bar [value]="((index() + 1) * 100) / questions().length" aria-hidden="true" />
+    <mat-card appearance="outlined" class="question-card">
+      <mat-card-content>
+        <h2 class="question" id="question" data-testid="question">{{ current().question }}</h2>
+        <mat-radio-group
+          aria-labelledby="question"
+          [value]="answers()[index()]"
+          (change)="choose($event.value)"
+          class="options"
+        >
+          @for (option of current().options; track $index) {
+            <mat-radio-button [value]="$index" data-testid="option">{{ option }}</mat-radio-button>
+          }
+        </mat-radio-group>
+      </mat-card-content>
+    </mat-card>
+    @if (submitError()) {
+      <p class="form-error" role="alert" data-testid="submit-error">{{ submitError() }}</p>
+    }
+    <div class="form-actions">
+      <button mat-button type="button" [disabled]="index() === 0" (click)="move(-1)" data-testid="back">Back</button>
+      @if (index() < questions().length - 1) {
+        <button mat-flat-button type="button" (click)="move(1)" data-testid="next">Next</button>
+      } @else {
+        <button mat-flat-button type="button" [disabled]="submitting()" (click)="submit()" data-testid="submit">
+          Submit quiz
+        </button>
+      }
+    </div>
+  }
+</main>

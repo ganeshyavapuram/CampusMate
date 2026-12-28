@@ -33,6 +33,14 @@
           }
         </mat-card-content>
       </mat-card>
+
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-content>
+          <h2 class="section-title">Quiz</h2>
+          <p class="muted">Eight questions about this note. You see the answers after you submit.</p>
+          <a mat-flat-button [routerLink]="['/notes', n.id, 'quiz']" data-testid="take-quiz">Take the quiz</a>
+        </mat-card-content>
+      </mat-card>
     }
   </app-load-state>
 </main>

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiService } from '../../../core/http/api.service';
-import { Note, NoteDetail } from '../models/note.model';
+import { Note, NoteDetail, QuizQuestion, QuizResult } from '../models/note.model';
 
 /** Talks to /api/v1/notes. */
 @Injectable({ providedIn: 'root' })
@@ -30,6 +30,15 @@ export class NotesService {
   /** Returns the note with its summary. The AI is asked only if there isn't one yet. */
   summarize(id: string): Observable<NoteDetail> {
     return this.http.post<NoteDetail>(this.url(id, '/summary'), null);
+  }
+
+  /** The note's 8 questions. The AI is asked only if there is no quiz yet. */
+  quiz(id: string): Observable<QuizQuestion[]> {
+    return this.http.post<QuizQuestion[]>(this.url(id, '/quiz'), null);
+  }
+
+  submitQuiz(id: string, answers: (number | null)[]): Observable<QuizResult> {
+    return this.http.post<QuizResult>(this.url(id, '/quiz/attempts'), { answers });
   }
 
   private url(id: string, path = ''): string {
