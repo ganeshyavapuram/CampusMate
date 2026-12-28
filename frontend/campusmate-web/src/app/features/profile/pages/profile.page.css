@@ -1,0 +1,46 @@
+h1 {
+  overflow-wrap: anywhere;
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin: 0 0 1rem;
+}
+
+.numbers dt {
+  font-size: 0.875rem;
+}
+
+.numbers dd {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1rem;
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.badges li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 12px;
+}
+
+/* Grey, but with text that is still easy to read. */
+.badges .locked {
+  border-style: dashed;
+  background: var(--mat-sys-surface-container, #eceef4);
+  color: var(--mat-sys-on-surface-variant, #44474e);
+}

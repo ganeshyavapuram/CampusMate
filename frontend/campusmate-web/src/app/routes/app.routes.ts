@@ -42,6 +42,10 @@ export const routes: Routes = [
         loadChildren: () => import('../features/notes/notes.routes').then((m) => m.NOTES_ROUTES),
       },
       {
+        path: 'profile',
+        loadComponent: () => import('../features/profile/pages/profile.page').then((m) => m.ProfilePage),
+      },
+      {
         path: 'setup',
         canActivate: [needsSetup],
         loadComponent: () => import('../features/subjects/pages/setup.page').then((m) => m.SetupPage),
