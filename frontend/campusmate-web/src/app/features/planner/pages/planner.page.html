@@ -17,38 +17,37 @@
             submitLabel="Generate timetable"
             (requested)="submit($event)"
           />
-          @if (planError()) {
-            <p class="form-error" role="alert" data-testid="plan-error">{{ planError() }}</p>
-          }
         </mat-card-content>
       </mat-card>
 
       <section aria-labelledby="your-plan">
-        <h2 id="your-plan" class="section-title">Your timetable</h2>
+        <div class="plan-head">
+          <h2 id="your-plan" class="section-title">Your timetable</h2>
+          @if (sessions().length > 0) {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="busy()"
+              (click)="confirmRegenerate()"
+              data-testid="regenerate"
+            >
+              <mat-icon>refresh</mat-icon>
+              Regenerate plan
+            </button>
+          }
+        </div>
+        @if (planError()) {
+          <div class="plan-error" role="alert">
+            <p class="form-error" data-testid="plan-error">{{ planError() }}</p>
+            <button mat-button type="button" (click)="retry()" data-testid="retry-plan">Try again</button>
+          </div>
+        }
         @if (busy()) {
           <app-ai-progress label="Making your timetable…" />
+        } @else if (sessions().length === 0) {
+          <p class="state" data-testid="no-plan">No plan yet. Generate one above.</p>
         } @else {
-          <div class="days">
-            @for (day of days(); track day.date) {
-              <mat-card appearance="outlined" data-testid="day">
-                <mat-card-content>
-                  <h3>{{ day.date | date: 'EEE d MMM' }}</h3>
-                  <ul class="card-list">
-                    @for (session of day.sessions; track session.id) {
-                      <li data-testid="session">
-                        <strong>{{ session.subject_name }}</strong>
-                        <span class="muted">{{ session.duration_minutes }} min</span>
-                        <app-session-status [session]="session" />
-                        <app-session-actions [session]="session" [afterChange]="reloadSessions" />
-                      </li>
-                    }
-                  </ul>
-                </mat-card-content>
-              </mat-card>
-            } @empty {
-              <p class="state" data-testid="no-plan">No plan yet. Generate one above.</p>
-            }
-          </div>
+          <app-week-view [sessions]="sessions()" [afterChange]="reloadSessions" />
         }
       </section>
     }

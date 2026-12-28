@@ -7,3 +7,13 @@ export function dateKey(date: Date): string {
 export function localToday(now: Date = new Date()): string {
   return dateKey(now);
 }
+
+/** The date a number of days after `date`. */
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** The Monday of the week that contains `date`. */
+export function mondayOf(date: Date): Date {
+  return addDays(date, -((date.getDay() + 6) % 7));
+}

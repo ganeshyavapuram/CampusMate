@@ -23,6 +23,11 @@ export class StudySessionsService {
     return this.http.get<StudySession[]>(this.api.url('/planner/sessions'));
   }
 
+  /** Sessions from past days that were never marked. */
+  unmarked(): Observable<StudySession[]> {
+    return this.http.get<StudySession[]>(this.api.url('/planner/unmarked'));
+  }
+
   complete(id: string): Observable<StudySession & { reward: CompletionReward }> {
     return this.http.post<StudySession & { reward: CompletionReward }>(this.url(id, 'complete'), null);
   }

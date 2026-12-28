@@ -9,12 +9,12 @@ const session: StudySession = {
   id: 'p1',
   subject_id: 's1',
   subject_name: 'DBMS',
-  scheduled_date: '2026-10-19',
+  scheduled_date: localToday(),
   duration_minutes: 45,
   status: 'planned',
   not_marked: false,
 };
-const tomorrow: StudySession = { ...session, id: 'p3', scheduled_date: '2026-10-20', status: 'completed' };
+const done: StudySession = { ...session, id: 'p3', status: 'completed' };
 
 describe('PlannerPage', () => {
   function render(sessions: StudySession[] = [], subjects = [dbms]): PageHarness<PlannerPage> {
@@ -24,14 +24,6 @@ describe('PlannerPage', () => {
     page.reply('GET', '/planner/sessions', sessions);
     return page;
   }
-
-  it('shows each day with its sessions, minutes and status', () => {
-    const page = render([session, { ...session, id: 'p2', subject_name: 'Java' }, tomorrow]);
-    const days = page.all('day').map((day) => day.textContent?.replace(/\s+/g, ' '));
-    expect(days.length).toBe(2);
-    expect(days[0]).toMatch(/Mon 19 Oct.*DBMS.*45 min.*Planned.*Java/);
-    expect(days[1]).toMatch(/Tue 20 Oct.*Done/);
-  });
 
   it('saves the hours, then shows the new timetable', () => {
     const page = render();
@@ -57,6 +49,33 @@ describe('PlannerPage', () => {
     expect(page.text('plan-error')).toBe('The AI service is unavailable right now.');
     expect(page.all('session').length).toBe(1);
     expect(page.get<HTMLButtonElement>('submit-plan').disabled).toBe(false);
+
+    page.click('retry-plan');
+    page.reply('PATCH', '/users/me', {});
+    page.reply('POST', '/planner/generate', [session, done]);
+    expect(page.all('plan-error').length).toBe(0);
+    expect(page.all('session').length).toBe(2);
+  });
+
+  it('says how many sessions a regenerate replaces, and does nothing if it is cancelled', () => {
+    const page = render([session]);
+    page.dialogResult = false;
+    page.click('regenerate');
+    page.reply('GET', '/planner/regenerate-preview', { sessions_to_replace: 12 });
+    expect(JSON.stringify(page.dialogs)).toContain('12 planned sessions from today on will be replaced.');
+    page.expectNoRequests();
+  });
+
+  it('regenerates after confirming, and keeps the plan if that fails', () => {
+    const page = render([session]);
+    page.click('regenerate');
+    page.reply('GET', '/planner/regenerate-preview', { sessions_to_replace: 1 });
+    page.reply('POST', '/planner/regenerate', { detail: 'The AI service is unavailable right now.' }, 503);
+    expect(page.text('plan-error')).toContain('unavailable');
+    expect(page.all('session').length).toBe(1);
+    page.click('retry-plan');
+    page.reply('POST', '/planner/regenerate', [session, done]);
+    expect(page.all('session').length).toBe(2);
   });
 
   it('points a student without subjects to the Subjects page', () => {
@@ -64,11 +83,11 @@ describe('PlannerPage', () => {
   });
 
   describe('marking sessions', () => {
-    const today = { ...session, scheduled_date: localToday() };
+    const today = session;
     const missed = { ...today, status: 'missed' as const };
 
-    it('offers the buttons only for planned sessions whose day has come', () => {
-      const page = render([today, { ...today, id: 'p8', scheduled_date: '2099-01-01' }, tomorrow]);
+    it('offers the buttons only for planned sessions', () => {
+      const page = render([today, done]);
       expect(page.all('mark-completed').length).toBe(1);
       expect(page.all('mark-missed').length).toBe(1);
     });
@@ -88,7 +107,7 @@ describe('PlannerPage', () => {
       page.click('mark-missed');
       expect(page.text('mark-missed')).toBe('Re-planning…');
       page.reply('POST', '/planner/sessions/p1/missed', { session: missed, replanned: true, message: null });
-      page.reply('GET', '/planner/sessions', [missed, { ...session, id: 'p9', scheduled_date: '2099-01-01' }]);
+      page.reply('GET', '/planner/sessions', [missed, { ...session, id: 'p9' }]);
       expect(page.messages).toEqual(['Marked missed. Your plan has been updated.']);
       expect(page.all('session').length).toBe(2);
     });

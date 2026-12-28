@@ -15,4 +15,14 @@ export class PlannerService {
   generate(request: PlanRequest): Observable<StudySession[]> {
     return this.http.post<StudySession[]>(this.api.url('/planner/generate'), request);
   }
+
+  /** How many planned sessions a regenerate would replace. */
+  regeneratePreview(): Observable<{ sessions_to_replace: number }> {
+    return this.http.get<{ sessions_to_replace: number }>(this.api.url('/planner/regenerate-preview'));
+  }
+
+  /** Uses the current subjects and the saved study hours. */
+  regenerate(): Observable<StudySession[]> {
+    return this.http.post<StudySession[]>(this.api.url('/planner/regenerate'), null);
+  }
 }

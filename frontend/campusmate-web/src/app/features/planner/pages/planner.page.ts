@@ -1,34 +1,39 @@
-import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { forkJoin, switchMap } from 'rxjs';
+import { Observable, forkJoin, switchMap } from 'rxjs';
 
 import { UserService } from '../../../core/user/user.service';
 import { AiProgressComponent } from '../../../shared/components/ai-progress/ai-progress.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
-import { SessionActionsComponent } from '../../../shared/components/session-actions/session-actions.component';
-import { SessionStatusComponent } from '../../../shared/components/session-status/session-status.component';
 import { StudySession } from '../../../shared/models/study-session.model';
 import { Subject } from '../../../shared/models/subject.model';
 import { StudySessionsService } from '../../../shared/services/study-sessions.service';
 import { SubjectsService } from '../../../shared/services/subjects.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { PlanFormComponent, PlanRequest } from '../components/plan-form.component';
+import { WeekViewComponent } from '../components/week-view.component';
 import { PlannerService } from '../services/planner.service';
 
 @Component({
   selector: 'app-planner-page',
   imports: [
-    DatePipe,
     RouterLink,
+    MatButtonModule,
     MatCardModule,
+    MatIconModule,
     AiProgressComponent,
     LoadStateComponent,
     PlanFormComponent,
-    SessionActionsComponent,
-    SessionStatusComponent,
+    WeekViewComponent,
   ],
   templateUrl: './planner.page.html',
   styleUrl: './planner.page.css',
@@ -38,6 +43,7 @@ export class PlannerPage implements OnInit {
   private readonly userService = inject(UserService);
   private readonly sessionsService = inject(StudySessionsService);
   private readonly planner = inject(PlannerService);
+  private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly subjects = signal<Subject[]>([]);
@@ -47,13 +53,8 @@ export class PlannerPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly planError = signal<string | null>(null);
   protected readonly sessions = signal<StudySession[]>([]);
-  protected readonly days = computed(() => {
-    const byDate = new Map<string, StudySession[]>();
-    for (const session of this.sessions()) {
-      byDate.set(session.scheduled_date, [...(byDate.get(session.scheduled_date) ?? []), session]);
-    }
-    return [...byDate].map(([date, sessions]) => ({ date, sessions }));
-  });
+  /** What "Try again" repeats. */
+  private lastAttempt: Observable<StudySession[]> | null = null;
 
   ngOnInit(): void {
     this.load();
@@ -87,22 +88,59 @@ export class PlannerPage implements OnInit {
   };
 
   protected submit(request: PlanRequest): void {
+    // The hours are saved first, so they are kept even if the AI can't make a plan.
+    this.makePlan(
+      this.userService
+        .update({ daily_study_hours: request.daily_hours })
+        .pipe(switchMap(() => this.planner.generate(request))),
+    );
+  }
+
+  protected confirmRegenerate(): void {
+    this.planner.regeneratePreview().subscribe({
+      next: ({ sessions_to_replace: count }) => {
+        const data: ConfirmDialogData = {
+          title: 'Regenerate your plan?',
+          message: [
+            count === 0
+              ? 'No planned sessions will be replaced.'
+              : `${count} planned ${count === 1 ? 'session' : 'sessions'} from today on will be replaced.`,
+            'Completed and missed sessions stay. The new plan uses your current subjects, exam dates and saved hours.',
+          ],
+          confirmLabel: 'Regenerate',
+        };
+        this.dialog
+          .open(ConfirmDialogComponent, { data, width: '440px' })
+          .afterClosed()
+          .subscribe((confirmed) => {
+            if (confirmed === true) this.makePlan(this.planner.regenerate());
+          });
+      },
+      error: (error) =>
+        this.snackBar.open(apiErrorMessage(error, "Couldn't check your plan. Please try again."), 'OK', {
+          duration: 6000,
+        }),
+    });
+  }
+
+  protected retry(): void {
+    if (this.lastAttempt) this.makePlan(this.lastAttempt);
+  }
+
+  private makePlan(attempt: Observable<StudySession[]>): void {
+    this.lastAttempt = attempt;
     this.busy.set(true);
     this.planError.set(null);
-    // The hours are saved first, so they are kept even if the AI can't make a plan.
-    this.userService
-      .update({ daily_study_hours: request.daily_hours })
-      .pipe(switchMap(() => this.planner.generate(request)))
-      .subscribe({
-        next: (sessions) => {
-          this.busy.set(false);
-          this.sessions.set(sessions);
-          this.snackBar.open('Your timetable is ready.', undefined, { duration: 3000 });
-        },
-        error: (error) => {
-          this.busy.set(false);
-          this.planError.set(apiErrorMessage(error, "Couldn't make a timetable. Please try again."));
-        },
-      });
+    attempt.subscribe({
+      next: (sessions) => {
+        this.busy.set(false);
+        this.sessions.set(sessions);
+        this.snackBar.open('Your timetable is ready.', undefined, { duration: 3000 });
+      },
+      error: (error) => {
+        this.busy.set(false);
+        this.planError.set(apiErrorMessage(error, "Couldn't make a timetable. Please try again."));
+      },
+    });
   }
 }

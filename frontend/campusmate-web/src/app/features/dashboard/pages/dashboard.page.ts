@@ -9,6 +9,7 @@ import { DeadlineChipComponent } from '../../../shared/components/deadline-chip/
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { TodaysClassesComponent } from '../components/todays-classes.component';
+import { UnmarkedSessionsComponent } from '../components/unmarked-sessions.component';
 import { Dashboard } from '../models/dashboard.model';
 import { DashboardService } from '../services/dashboard.service';
 
@@ -24,6 +25,7 @@ import { DashboardService } from '../services/dashboard.service';
     DeadlineChipComponent,
     LoadStateComponent,
     TodaysClassesComponent,
+    UnmarkedSessionsComponent,
   ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.css',

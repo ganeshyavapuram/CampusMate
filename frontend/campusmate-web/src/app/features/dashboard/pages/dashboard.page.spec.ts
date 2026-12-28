@@ -1,3 +1,4 @@
+import { StudySession } from '../../../shared/models/study-session.model';
 import { PageHarness } from '../../../shared/testing/page-harness';
 import { Dashboard } from '../models/dashboard.model';
 import { DashboardPage } from './dashboard.page';
@@ -37,9 +38,10 @@ const attendance = {
 };
 
 describe('DashboardPage', () => {
-  function render(data: Partial<Dashboard>): PageHarness<DashboardPage> {
+  function render(data: Partial<Dashboard>, unmarked: StudySession[] = []): PageHarness<DashboardPage> {
     const page = new PageHarness(DashboardPage);
     page.reply('GET', '/dashboard', { ...empty, ...data });
+    page.reply('GET', '/planner/unmarked', unmarked);
     return page;
   }
 
@@ -92,5 +94,24 @@ describe('DashboardPage', () => {
     page.click('retry');
     page.reply('GET', '/dashboard', empty);
     expect(page.text()).toContain('Hello, Priya');
+  });
+
+  it('asks about past sessions that were never marked', () => {
+    const session: StudySession = {
+      ...subject,
+      id: 'p1',
+      scheduled_date: '2026-10-18',
+      duration_minutes: 45,
+      status: 'planned',
+      not_marked: true,
+    };
+    const page = render({}, [session]);
+    expect(page.text('unmarked')).toMatch(/DBMS.*Sun 18 Oct · 45 min/);
+    page.click('mark-completed');
+    page.reply('POST', '/planner/sessions/p1/complete', { ...session, reward: { xp_awarded: 10, new_badges: [] } });
+    page.reply('GET', '/planner/unmarked', []);
+    page.reply('GET', '/dashboard', { ...empty, rewards: { ...empty.rewards, xp_total: 10 } });
+    expect(page.all('unmarked').length).toBe(0);
+    expect(page.text('stats')).toContain('10 XP');
   });
 });
