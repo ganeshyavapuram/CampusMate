@@ -6,7 +6,7 @@ from db.models.base import UUIDPrimaryKey
 
 
 class GamificationRecord(UUIDPrimaryKey, Base):
-    """One per student. Earned badges live in their own table, added in DB-04 (ADR-009)."""
+    """One per student. Earned badges live in UserBadge (ADR-009)."""
 
     __tablename__ = "gamification_records"
 
