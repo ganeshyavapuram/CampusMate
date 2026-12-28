@@ -1,0 +1,68 @@
+.timetable {
+  max-width: 1200px;
+}
+
+.day-picker {
+  display: none;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.week section {
+  min-width: 0;
+}
+
+.week h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.25rem 0 0.75rem;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.slot.is-editing {
+  background: var(--mat-sys-surface-container, #eceef4);
+}
+
+.slot-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Too narrow for seven columns: one day at a time, chosen with the buttons above. */
+@media (max-width: 959px) {
+  .day-picker {
+    display: flex;
+    margin-bottom: 1rem;
+  }
+
+  .day-picker mat-button-toggle {
+    flex: 1;
+    text-align: center;
+    --mat-button-toggle-label-text-size: 0.8125rem;
+  }
+
+  .day-picker ::ng-deep .mat-button-toggle-label-content {
+    padding: 0 0.25rem;
+  }
+
+  .week {
+    display: block;
+  }
+
+  .week section:not(.shown) {
+    display: none;
+  }
+}

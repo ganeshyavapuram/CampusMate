@@ -21,6 +21,7 @@ export class ShellComponent {
   protected readonly links = [
     { path: '/dashboard', label: 'Dashboard', icon: 'home' },
     { path: '/subjects', label: 'Subjects', icon: 'menu_book' },
+    { path: '/timetable', label: 'Timetable', icon: 'calendar_view_week' },
     { path: '/assignments', label: 'Assignments', icon: 'assignment' },
     { path: '/attendance', label: 'Attendance', icon: 'how_to_reg' },
   ];

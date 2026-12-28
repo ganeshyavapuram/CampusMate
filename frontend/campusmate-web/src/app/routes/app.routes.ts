@@ -22,6 +22,10 @@ export const routes: Routes = [
         loadChildren: () => import('../features/subjects/subjects.routes').then((m) => m.SUBJECTS_ROUTES),
       },
       {
+        path: 'timetable',
+        loadComponent: () => import('../features/subjects/pages/timetable.page').then((m) => m.TimetablePage),
+      },
+      {
         path: 'assignments',
         loadChildren: () => import('../features/assignments/assignments.routes').then((m) => m.ASSIGNMENTS_ROUTES),
       },

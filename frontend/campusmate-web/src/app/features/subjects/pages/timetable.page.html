@@ -1,0 +1,108 @@
+<main class="page timetable">
+  <h1>Class timetable</h1>
+  <p class="page-intro">Your weekly classes. They appear on the dashboard on the day they happen.</p>
+
+  <app-load-state [loading]="loading()" [error]="loadError()" label="Loading timetable" (retry)="load()">
+    @if (subjects().length === 0) {
+      <p class="state" data-testid="no-subjects">
+        <span>A class belongs to a subject. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
+      </p>
+    } @else {
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-content>
+          <h2 class="section-title">{{ editing() ? 'Edit class' : 'Add a class' }}</h2>
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate data-testid="slot-form">
+            <div class="form-fields">
+              <mat-form-field appearance="outline">
+                <mat-label>Subject</mat-label>
+                <mat-select formControlName="subject_id" data-testid="subject-select">
+                  @for (subject of subjects(); track subject.id) {
+                    <mat-option [value]="subject.id">{{ subject.name }}</mat-option>
+                  }
+                </mat-select>
+                <mat-error>Choose a subject.</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Day</mat-label>
+                <mat-select formControlName="weekday" data-testid="day-select">
+                  @for (day of weekdays; track day) {
+                    <mat-option [value]="$index">{{ day }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Starts</mat-label>
+                <input matInput type="time" formControlName="start_time" data-testid="start-input" />
+                <mat-error>Choose a start time.</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Ends</mat-label>
+                <input matInput type="time" formControlName="end_time" data-testid="end-input" />
+                <mat-error>Choose an end time.</mat-error>
+              </mat-form-field>
+            </div>
+            @if (formError()) {
+              <p class="form-error" role="alert" data-testid="form-error">{{ formError() }}</p>
+            }
+            <div class="form-actions">
+              @if (editing()) {
+                <button mat-button type="button" (click)="resetForm()" [disabled]="saving()">Cancel</button>
+              }
+              <button mat-flat-button type="submit" [disabled]="saving()">
+                {{ editing() ? 'Save changes' : 'Add class' }}
+              </button>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-button-toggle-group
+        class="day-picker"
+        hideSingleSelectionIndicator
+        aria-label="Day to show"
+        [value]="shownDay()"
+        (change)="shownDay.set($event.value)"
+      >
+        @for (day of weekdays; track day) {
+          <mat-button-toggle [value]="$index" [aria-label]="day">{{ day.slice(0, 3) }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+
+      <div class="week">
+        @for (day of week(); track day.name; let index = $index) {
+          <section [class.shown]="index === shownDay()" [attr.aria-label]="day.name" data-testid="day">
+            <h2>{{ day.name }}</h2>
+            @for (slot of day.slots; track slot.id) {
+              <div class="slot" [class.is-editing]="editing()?.id === slot.id" data-testid="slot">
+                <strong>{{ slot.subject_name }}</strong>
+                <span class="muted">{{ slot.start_time }} – {{ slot.end_time }}</span>
+                <span class="slot-actions">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Edit ' + slot.subject_name + ' on ' + day.name + ' at ' + slot.start_time"
+                    (click)="edit(slot)"
+                    data-testid="edit"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Delete ' + slot.subject_name + ' on ' + day.name + ' at ' + slot.start_time"
+                    (click)="confirmDelete(slot)"
+                    data-testid="delete"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </span>
+              </div>
+            } @empty {
+              <p class="muted">No classes</p>
+            }
+          </section>
+        }
+      </div>
+    }
+  </app-load-state>
+</main>

@@ -7,6 +7,14 @@
   </div>
 
   <div class="cards">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <h2 class="section-title">Today's classes</h2>
+        <app-load-state [loading]="loading()" [error]="loadError()" (retry)="load()">
+          <app-todays-classes [slots]="classes()" />
+        </app-load-state>
+      </mat-card-content>
+    </mat-card>
     @for (title of titles; track title) {
       <mat-card appearance="outlined" data-testid="card">
         <mat-card-content>
