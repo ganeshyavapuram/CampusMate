@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+
 import { PageHarness } from '../../../shared/testing/page-harness';
 import { Note } from '../models/note.model';
 import { NotesPage } from './notes.page';
@@ -43,8 +46,9 @@ describe('NotesPage', () => {
     expect(page.get<HTMLInputElement>('file-input').accept).toBe('.pdf,.txt');
   });
 
-  it('uploads the file with its subject and shows it in the list', () => {
+  it('uploads the file with its subject and opens the note, which gets its summary', () => {
     const page = render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     expect(page.text('empty')).toBe('No notes yet');
     chooseSubject(page);
     const file = choose(page, 'joins.pdf');
@@ -54,9 +58,13 @@ describe('NotesPage', () => {
     const body = page.reply('POST', '/notes', note, 201).request.body as FormData;
     expect(body.get('subject_id')).toBe('s1');
     expect((body.get('file') as File).name).toBe(file.name);
-    page.reply('GET', '/subjects', [dbms]);
-    page.reply('GET', '/notes', [note]);
+    expect(navigate).toHaveBeenCalledWith(['/notes', 'n1'], { queryParams: { summarizeNow: 1 } });
+  });
+
+  it('lists each note with a link to it', () => {
+    const page = render([note]);
     expect(page.text('note')).toMatch(/Joins.*DBMS · Uploaded 19 Oct 2026/);
+    expect(page.get('note-link').getAttribute('href')).toBe('/n1'); // relative: the test's own page is at "/"
   });
 
   it.each([

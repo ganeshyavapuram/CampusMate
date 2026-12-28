@@ -1,0 +1,38 @@
+<main class="page">
+  <a routerLink="/notes">← All notes</a>
+  <app-load-state [loading]="!note() && !loadError()" [error]="loadError()" label="Loading note" (retry)="load()">
+    @if (note(); as n) {
+      <h1 data-testid="title">{{ n.title }}</h1>
+      <p class="page-intro">{{ n.subject_name }} · Uploaded {{ n.uploaded_at | date: 'd MMM y' }}</p>
+
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-content>
+          <h2 class="section-title">Summary</h2>
+          @if (summarizing()) {
+            <app-ai-progress label="Reading your note and writing a summary…" />
+          } @else {
+            @if (n.summary) {
+              <ul class="summary" data-testid="summary">
+                @for (point of points(); track $index) {
+                  <li [class.plain]="!point.bullet">{{ point.text }}</li>
+                }
+              </ul>
+              @if (n.is_shortened) {
+                <p class="muted" data-testid="shortened">This note is long, so the summary covers only its first part.</p>
+              }
+            }
+            @if (summaryError()) {
+              <p class="form-error" role="alert" data-testid="summary-error">{{ summaryError() }}</p>
+              <button mat-stroked-button type="button" (click)="summarize()" data-testid="retry-summary">Retry</button>
+            } @else if (!n.summary) {
+              <p class="muted">There is no summary yet.</p>
+              <button mat-flat-button type="button" (click)="summarize()" data-testid="generate-summary">
+                Generate summary
+              </button>
+            }
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </app-load-state>
+</main>

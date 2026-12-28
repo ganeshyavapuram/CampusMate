@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -81,7 +81,6 @@ export class UploadFormComponent {
   });
   protected readonly file = signal<File | null>(null);
   protected readonly fileError = signal<string | null>(null);
-  private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
 
   protected choose(files: FileList | null): void {
     const file = files?.[0];
@@ -96,12 +95,6 @@ export class UploadFormComponent {
     this.fileError.set(file ? problemWith(file) : 'Choose a file.');
     if (!file || this.fileError() || this.form.invalid) return;
     this.upload.emit({ subjectId: this.form.controls.subject.value, file });
-  }
-
-  /** Clears the file but keeps the subject, for uploading several notes in a row. */
-  clearFile(): void {
-    this.file.set(null);
-    this.picker().nativeElement.value = '';
   }
 }
 

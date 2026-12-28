@@ -1,8 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
@@ -21,8 +20,7 @@ import { NotesService } from '../services/notes.service';
 export class NotesPage implements OnInit {
   private readonly notesService = inject(NotesService);
   private readonly subjectsService = inject(SubjectsService);
-  private readonly snackBar = inject(MatSnackBar);
-  private readonly uploadForm = viewChild(UploadFormComponent);
+  private readonly router = inject(Router);
 
   protected readonly subjects = signal<Subject[]>([]);
   protected readonly notes = signal<Note[]>([]);
@@ -56,9 +54,7 @@ export class NotesPage implements OnInit {
     this.notesService.upload(subjectId, file).subscribe({
       next: (note) => {
         this.uploading.set(false);
-        this.uploadForm()?.clearFile();
-        this.snackBar.open(`"${note.title}" uploaded.`, undefined, { duration: 3000 });
-        this.load();
+        void this.router.navigate(['/notes', note.id], { queryParams: { summarizeNow: 1 } });
       },
       error: (error) => {
         this.uploading.set(false);

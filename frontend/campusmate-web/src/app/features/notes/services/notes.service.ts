@@ -22,4 +22,17 @@ export class NotesService {
     body.append('file', file);
     return this.http.post<NoteDetail>(this.api.url('/notes'), body);
   }
+
+  get(id: string): Observable<NoteDetail> {
+    return this.http.get<NoteDetail>(this.url(id));
+  }
+
+  /** Returns the note with its summary. The AI is asked only if there isn't one yet. */
+  summarize(id: string): Observable<NoteDetail> {
+    return this.http.post<NoteDetail>(this.url(id, '/summary'), null);
+  }
+
+  private url(id: string, path = ''): string {
+    return this.api.url(`/notes/${encodeURIComponent(id)}${path}`);
+  }
 }
