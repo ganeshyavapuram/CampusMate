@@ -1,9 +1,11 @@
 """Study planner API tests (US-010 to US-015)."""
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
+from core.exceptions import AIUnavailableError
 from db.models import StudySession, Subject, User
 from tests.fakes import bearer
 
@@ -11,6 +13,7 @@ PLANNER = "/api/v1/planner"
 PRIYA = bearer("priya-token")
 ARJUN = bearer("arjun-token")
 TODAY = date(2026, 10, 19)
+GOOD = (Path(__file__).parents[2] / "fixtures" / "timetable_ok.json").read_text()
 
 
 @pytest.fixture()
@@ -39,6 +42,13 @@ def generate(api, subject_ids, hours=2, headers=PRIYA):
 
 def sessions(api, query="", headers=PRIYA):
     return api.get(f"{PLANNER}/sessions{query}", headers=headers).json()
+
+
+@pytest.fixture(autouse=True)
+def ai(fake_ai):
+    """The AI answers with the good plan unless a test changes ai.replies."""
+    fake_ai.replies = [GOOD] * 5
+    return fake_ai
 
 
 def test_generating_creates_sessions_ordered_by_date(api, subjects):
@@ -79,3 +89,57 @@ def test_one_week_can_be_requested(api, subjects, db_session):
     week = sessions(api, "?start=2026-10-19&end=2026-10-25")
     assert [s["scheduled_date"] for s in week] == ["2026-10-19", "2026-10-25"]
     assert [s["not_marked"] for s in sessions(api)] == [True, False, False, False]
+
+
+# --- PLAN-04: the AI makes the plan ------------------------------------------------------------
+
+
+def add_sessions(db, *rows):
+    """rows of (days from today, status), all for DBMS and 25 minutes long."""
+    made = [
+        StudySession(subject_id="dbms", scheduled_date=TODAY + timedelta(days=d), duration_minutes=25, status=status)
+        for d, status in rows
+    ]
+    db.add_all(made)
+    db.commit()
+    return [s.id for s in made]
+
+
+def test_a_new_plan_replaces_only_planned_sessions_from_today_on(api, subjects, db_session):
+    ids = add_sessions(db_session, (-1, "planned"), (-1, "missed"), (0, "completed"), (0, "planned"), (3, "planned"))
+    generate(api, subjects)
+    listed = {s["id"] for s in sessions(api)}
+    assert listed >= set(ids[:3])
+    assert not listed & set(ids[3:])
+    assert len(listed) == 3 + 7
+
+
+BROKEN = GOOD.replace("2026-10-25", "2026-10-29")
+
+
+@pytest.mark.parametrize("reply", [AIUnavailableError(), "not json", BROKEN])
+def test_when_the_ai_fails_the_old_plan_is_unchanged(api, subjects, db_session, ai, reply):
+    add_sessions(db_session, (0, "planned"), (3, "planned"))
+    before = sessions(api)
+    ai.replies = [reply]
+    response = generate(api, subjects, hours=2.5)
+    assert response.status_code == 503
+    assert "try again later" in response.json()["detail"]
+    assert sessions(api) == before
+    assert api.get("/api/v1/users/me", headers=PRIYA).json()["daily_study_hours"] is None
+
+
+def test_the_hours_are_saved_and_the_request_counts_towards_the_limit(api, subjects, monkeypatch, ai):
+    from core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "ai_daily_limit", 1)
+    assert generate(api, subjects, hours=2.5).status_code == 200
+    assert api.get("/api/v1/users/me", headers=PRIYA).json()["daily_study_hours"] == 2.5
+    assert generate(api, subjects).status_code == 429
+    assert len(ai.prompts) == 1
+
+
+def test_invalid_input_never_reaches_the_ai(api, subjects, ai):
+    generate(api, subjects, 0)
+    generate(api, ["old"])
+    assert ai.prompts == []

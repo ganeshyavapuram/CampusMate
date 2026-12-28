@@ -28,5 +28,9 @@ def list_sessions(
 def generate_plan(
     data: GenerateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> list[SessionOut]:
-    """Makes a study plan for the chosen subjects and returns all sessions."""
+    """Replaces the planned sessions from today on with a new AI plan and returns all sessions.
+
+    503 if the AI is unavailable or its plan breaks a rule, 429 over the daily AI limit; the old
+    plan is then unchanged.
+    """
     return planner_controller.generate_plan(db, user, data)

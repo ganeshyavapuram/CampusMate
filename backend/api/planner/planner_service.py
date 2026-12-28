@@ -16,6 +16,9 @@ from utils.dates import today_for
 
 logger = logging.getLogger(__name__)
 
+# How far to plan when none of the subjects has an exam date.
+DAYS_WITHOUT_EXAMS = timedelta(days=13)
+
 BAD_PLAN = "The AI service is unavailable: it couldn't make a valid plan. Nothing was changed. Please try again later."
 
 
@@ -38,11 +41,34 @@ def list_sessions(
 
 
 def generate_plan(db: Session, user: User, data: GenerateRequest, now: datetime | None = None) -> list[SessionOut]:
+    """Makes a new plan for the chosen subjects and saves the study hours for next time (US-010, US-011)."""
     today = today_for(user, now)
-    subjects = _chosen_subjects(db, user, data.subject_ids, today)
-    db.add_all(_sample_timetable(subjects, today))
-    db.commit()
+    _check_chosen_subjects(db, user, data.subject_ids, today)
+    _replace_plan(db, user, set(data.subject_ids), data.daily_hours, today)
     return list_sessions(db, user, now=now)
+
+
+def _replace_plan(
+    db: Session, user: User, subject_ids: set[str], daily_hours: float, today: date, must_include: set[str] = frozenset()
+) -> None:
+    """Asks the AI for a plan and swaps it for the planned sessions from today on.
+
+    Everything is saved in one transaction after the AI's answer has passed every rule, so any
+    failure leaves the old plan as it was (ADR-010, ADR-018). Completed and missed sessions, and
+    past sessions the student hasn't marked yet, are never touched.
+    """
+    subjects = _plan_subjects(db, user, subject_ids)
+    last_day = max((s.exam_date for s in subjects if s.exam_date), default=today + DAYS_WITHOUT_EXAMS)
+    planned = generate_timetable(db, user, subjects, daily_hours, today, last_day, must_include)
+
+    # Read again: the student may have changed a subject while the AI was answering.
+    subjects = _plan_subjects(db, user, subject_ids)
+    old_plan = _planned_from(db, user, today)
+    save_timetable(db, planned, subjects, daily_hours, today, last_day, must_include)
+    for session in old_plan:
+        db.delete(session)
+    user.daily_study_hours = daily_hours
+    db.commit()
 
 
 def generate_timetable(
@@ -81,16 +107,22 @@ def save_timetable(
     )
 
 
-def _sample_timetable(subjects: list[Subject], today: date) -> list[StudySession]:
-    """A stand-in for the AI: one hour per subject on each of the next three days."""
-    return [
-        StudySession(subject_id=subject.id, scheduled_date=today + timedelta(days=offset), duration_minutes=60)
-        for subject in subjects
-        for offset in range(1, 4)
-    ]
+def _planned_from(db: Session, user: User, today: date) -> list[StudySession]:
+    """The planned sessions a new plan replaces."""
+    query = (
+        select(StudySession)
+        .join(Subject, StudySession.subject_id == Subject.id)
+        .where(Subject.user_id == user.id, StudySession.status == "planned", StudySession.scheduled_date >= today)
+    )
+    return list(db.scalars(query))
 
 
-def _chosen_subjects(db: Session, user: User, subject_ids: list[str], today: date) -> list[Subject]:
+def _plan_subjects(db: Session, user: User, subject_ids: set[str]) -> list[PlanSubject]:
+    query = select(Subject).where(Subject.user_id == user.id, Subject.id.in_(subject_ids)).order_by(Subject.name)
+    return [PlanSubject(s.id, s.name, s.is_weak_subject, s.exam_date) for s in db.scalars(query)]
+
+
+def _check_chosen_subjects(db: Session, user: User, subject_ids: list[str], today: date) -> None:
     query = select(Subject).where(Subject.user_id == user.id, Subject.id.in_(subject_ids)).order_by(Subject.name)
     subjects = list(db.scalars(query))
     if len(subjects) != len(set(subject_ids)):
@@ -98,7 +130,6 @@ def _chosen_subjects(db: Session, user: User, subject_ids: list[str], today: dat
     for subject in subjects:
         if subject.exam_date is not None and subject.exam_date < today:
             raise RuleViolationError(f"The exam date for {subject.name} has passed. Update it or leave it out.")
-    return subjects
 
 
 def _to_out(session: StudySession, subject_name: str, today: date) -> SessionOut:
