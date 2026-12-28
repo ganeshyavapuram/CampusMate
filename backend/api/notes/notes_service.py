@@ -15,14 +15,18 @@ from utils.file_validation import check_note_file
 from utils.text_extract import extract_text
 
 
-def list_notes(db: Session, user: User) -> list[NoteOut]:
-    """The student's notes, newest first."""
+def list_notes(db: Session, user: User, subject_id: str | None = None, q: str | None = None) -> list[NoteOut]:
+    """The student's notes, newest first, optionally for one subject or with `q` in the title (US-021)."""
     query = (
         select(Note.id, Note.subject_id, Subject.name.label("subject_name"), Note.title, Note.uploaded_at)
         .join(Subject, Note.subject_id == Subject.id)
         .where(Subject.user_id == user.id)
         .order_by(Note.uploaded_at.desc(), Note.title, Note.id)
     )
+    if subject_id is not None:
+        query = query.where(Note.subject_id == subject_id)
+    if q and q.strip():
+        query = query.where(Note.title.icontains(q.strip(), autoescape=True))
     return [NoteOut(**row._mapping) for row in db.execute(query)]
 
 
@@ -50,6 +54,22 @@ def upload_note(db: Session, user: User, subject_id: str, filename: str, content
         delete_files([stored] if stored else [])
         raise
     return _to_detail(db, note)
+
+
+def rename_note(db: Session, user: User, note_id: str, title: str) -> NoteDetail:
+    note = find_note(db, user, note_id)
+    note.title = title
+    db.commit()
+    return _to_detail(db, note)
+
+
+def delete_note(db: Session, user: User, note_id: str) -> None:
+    """Deletes the note with its summary, quiz, attempts (ON DELETE CASCADE) and stored file."""
+    note = find_note(db, user, note_id)
+    stored = note.file_url
+    db.delete(note)
+    db.commit()
+    delete_files([stored] if stored else [])
 
 
 def create_summary(db: Session, user: User, note_id: str) -> NoteDetail:

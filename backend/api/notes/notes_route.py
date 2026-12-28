@@ -1,10 +1,10 @@
 """Notes URLs."""
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from api.auth.auth_dependency import get_current_user
 from api.notes import notes_controller
-from api.notes.notes_schemas import AttemptCreate, AttemptHistory, AttemptResult, NoteDetail, NoteOut, QuestionOut
+from api.notes.notes_schemas import AttemptCreate, AttemptHistory, AttemptResult, NoteDetail, NoteOut, NoteUpdate, QuestionOut
 from db.database import get_db
 from db.models import User
 
@@ -12,9 +12,14 @@ notes_router = APIRouter(prefix="/notes", tags=["notes"])
 
 
 @notes_router.get("", response_model=list[NoteOut])
-def list_notes(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[NoteOut]:
-    """The student's notes, newest first."""
-    return notes_controller.list_notes(db, user)
+def list_notes(
+    subject_id: str | None = None,
+    q: str | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[NoteOut]:
+    """The student's notes, newest first. Add ?subject_id= for one subject or ?q= to search the titles."""
+    return notes_controller.list_notes(db, user, subject_id, q)
 
 
 @notes_router.post("", response_model=NoteDetail, status_code=status.HTTP_201_CREATED)
@@ -31,6 +36,20 @@ def upload_note(
 @notes_router.get("/{note_id}", response_model=NoteDetail)
 def get_note(note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> NoteDetail:
     return notes_controller.get_note(db, user, note_id)
+
+
+@notes_router.patch("/{note_id}", response_model=NoteDetail)
+def rename_note(
+    note_id: str, data: NoteUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> NoteDetail:
+    return notes_controller.rename_note(db, user, note_id, data)
+
+
+@notes_router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_note(note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+    """Deletes the note with its summary, quiz, attempts and stored file."""
+    notes_controller.delete_note(db, user, note_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @notes_router.post("/{note_id}/summary", response_model=NoteDetail)

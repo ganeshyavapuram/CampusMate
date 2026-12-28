@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from api.auth.auth_schemas import FirebaseUser, ProfileUpdate
 from db.models import GamificationRecord, User
+from utils.file_storage import delete_user_files
 
 _NAME_MAX = 100  # users.name column length
 
@@ -55,5 +56,7 @@ def update_profile(db: Session, user: User, data: ProfileUpdate) -> User:
 
 def delete_account(db: Session, user: User) -> None:
     """Deletes the student; ON DELETE CASCADE removes everything that belongs to them (ADR-023)."""
+    user_id = user.id
     db.delete(user)
     db.commit()
+    delete_user_files(user_id)  # the database can't cascade to the disk

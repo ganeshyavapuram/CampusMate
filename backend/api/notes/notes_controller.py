@@ -3,14 +3,14 @@ from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from api.notes import notes_service, quiz_service
-from api.notes.notes_schemas import AttemptCreate, AttemptHistory, AttemptResult, NoteDetail, NoteOut, QuestionOut
+from api.notes.notes_schemas import AttemptCreate, AttemptHistory, AttemptResult, NoteDetail, NoteOut, NoteUpdate, QuestionOut
 from core import http_errors
 from db.models import User
 from utils.file_validation import MAX_BYTES
 
 
-def list_notes(db: Session, user: User) -> list[NoteOut]:
-    return notes_service.list_notes(db, user)
+def list_notes(db: Session, user: User, subject_id: str | None, q: str | None) -> list[NoteOut]:
+    return notes_service.list_notes(db, user, subject_id, q)
 
 
 def get_note(db: Session, user: User, note_id: str) -> NoteDetail:
@@ -37,3 +37,11 @@ def submit_attempt(db: Session, user: User, note_id: str, data: AttemptCreate) -
 
 def list_attempts(db: Session, user: User, note_id: str) -> AttemptHistory:
     return http_errors.run(lambda: quiz_service.list_attempts(db, user, note_id))
+
+
+def rename_note(db: Session, user: User, note_id: str, data: NoteUpdate) -> NoteDetail:
+    return http_errors.run(lambda: notes_service.rename_note(db, user, note_id, data.title))
+
+
+def delete_note(db: Session, user: User, note_id: str) -> None:
+    http_errors.run(lambda: notes_service.delete_note(db, user, note_id))

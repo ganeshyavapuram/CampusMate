@@ -71,3 +71,7 @@ class AttemptResult(AttemptOut):
 class AttemptHistory(BaseModel):
     attempts: list[AttemptOut]  # newest first
     best: AttemptOut | None
+
+
+class NoteUpdate(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]

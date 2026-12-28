@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from db.models import Note
+from db.models import Note, QuizAttempt
 from tests.fakes import bearer
 
 NOTES = "/api/v1/notes"
@@ -101,3 +101,57 @@ def test_another_students_subject_and_note_are_not_found(api, dbms):
     assert upload(api, dbms, headers=ARJUN).status_code == 404
     assert api.get(f"{NOTES}/{note['id']}", headers=ARJUN).status_code == 404
     assert api.get(NOTES, headers=ARJUN).json() == []
+
+
+# --- NOTE-09: search, rename and delete --------------------------------------------------------
+
+
+def titles(api, query=""):
+    return [n["title"] for n in api.get(f"{NOTES}{query}", headers=PRIYA).json()]
+
+
+def test_notes_can_be_searched_and_filtered_newest_first(api, dbms, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    maths = new_subject(api, "Maths")
+    for n, (subject, name) in enumerate([(dbms, "Normalisation notes.txt"), (maths, "100% limits.txt"), (dbms, "ER.txt")]):
+        now = datetime(2026, 10, 19, 8, n, tzinfo=UTC)
+        monkeypatch.setattr("api.notes.notes_service.utc_now", lambda now=now: now)
+        upload(api, subject, name, b"text")
+    assert titles(api) == ["ER.txt", "100% limits.txt", "Normalisation notes.txt"]
+    assert titles(api, "?q=normal") == ["Normalisation notes.txt"]
+    assert titles(api, "?q=%25") == ["100% limits.txt"]  # % is searched for as a character
+    assert titles(api, f"?subject_id={dbms}") == ["ER.txt", "Normalisation notes.txt"]
+    assert titles(api, f"?subject_id={maths}&q=er") == []
+
+
+def test_a_note_can_be_renamed(api, dbms):
+    note = upload(api, dbms).json()["id"]
+    renamed = api.patch(f"{NOTES}/{note}", json={"title": "  Joins, unit 2 "}, headers=PRIYA)
+    assert renamed.json()["title"] == "Joins, unit 2"
+    for bad in ("", "   ", "x" * 151):
+        assert api.patch(f"{NOTES}/{note}", json={"title": bad}, headers=PRIYA).status_code == 422
+    assert api.patch(f"{NOTES}/{note}", json={"title": "x"}, headers=ARJUN).status_code == 404
+
+
+def test_deleting_a_note_removes_its_attempts_and_file(api, dbms, db_session, upload_dir):
+    note, kept = upload(api, dbms).json()["id"], upload(api, dbms).json()["id"]
+    db_session.add_all(QuizAttempt(note_id=n, score=1, total=8) for n in (note, kept))
+    db_session.commit()
+    assert api.delete(f"{NOTES}/{note}", headers=ARJUN).status_code == 404
+    assert api.delete(f"{NOTES}/{note}", headers=PRIYA).status_code == 204
+    assert api.get(f"{NOTES}/{note}", headers=PRIYA).status_code == 404
+    db_session.expire_all()
+    assert [a.note_id for a in db_session.scalars(select(QuizAttempt))] == [kept]
+    assert len(stored_files(upload_dir)) == 1
+
+
+def test_deleting_a_subject_or_the_account_removes_only_its_files(api, dbms, upload_dir):
+    maths = new_subject(api, "Maths")
+    upload(api, dbms)
+    upload(api, maths)
+    upload(api, new_subject(api, "Physics", ARJUN), headers=ARJUN)
+    assert api.delete(f"/api/v1/subjects/{dbms}", headers=PRIYA).status_code == 204
+    assert len(stored_files(upload_dir)) == 2
+    assert api.delete("/api/v1/users/me", headers=PRIYA).status_code == 204
+    assert len(stored_files(upload_dir)) == 1

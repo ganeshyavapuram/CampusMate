@@ -10,6 +10,7 @@ from core.exceptions import ConflictError, RuleViolationError
 from db.models import Assignment, Attendance, Note, StudySession, Subject, User
 from db.ownership import get_owned_subject
 from utils.dates import today_for
+from utils.file_storage import delete_files
 
 
 def list_subjects(db: Session, user: User) -> list[Subject]:
@@ -68,8 +69,10 @@ def delete_preview(db: Session, user: User, subject_id: str) -> SubjectDeletePre
 def delete_subject(db: Session, user: User, subject_id: str) -> None:
     """Deletes the subject; the database's ON DELETE CASCADE removes its records (ADR-023)."""
     subject = get_owned_subject(db, user, subject_id)
+    files = list(db.scalars(select(Note.file_url).where(Note.subject_id == subject.id, Note.file_url.is_not(None))))
     db.delete(subject)
     db.commit()
+    delete_files(files)  # the database can't cascade to the disk
 
 
 def _check_exam_date(user: User, exam_date, now: datetime | None) -> None:
