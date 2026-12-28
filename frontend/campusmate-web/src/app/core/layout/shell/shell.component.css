@@ -13,35 +13,34 @@
 
 .main-nav {
   display: flex;
-  gap: 0.25rem;
-  margin-left: 1.5rem;
+  margin-left: 1rem;
 }
 
-.main-nav .active {
+.active {
   background: var(--mat-sys-secondary-container, #dae2f9);
+}
+
+.menu-btn {
+  display: none;
 }
 
 .spacer {
   flex: 1 1 auto;
 }
 
-/* Phones: Logout shows only its icon, and the links scroll sideways if they don't fit. */
-@media (max-width: 599px) {
+/* When the links don't fit in one line, they move into the menu button. */
+@media (max-width: 1199px) {
   .main-nav {
-    margin-left: 0.5rem;
-    gap: 0;
-    min-width: 0;
-    overflow: auto hidden;
-    scrollbar-width: none;
+    display: none;
   }
 
-  .main-nav a {
-    flex-shrink: 0;
-    padding-inline: 0.5rem;
+  .menu-btn {
+    display: inline-block;
   }
+}
 
+@media (max-width: 599px) {
   .logout-btn {
-    flex-shrink: 0;
     min-width: 0;
   }
 

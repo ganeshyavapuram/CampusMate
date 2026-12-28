@@ -33,4 +33,15 @@ describe('ShellComponent', () => {
     expect(authService.signOut).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(['/login'], { replaceUrl: true });
   });
+
+  it('links to every page, in the toolbar and in the menu for narrow screens', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const labels = [...element.querySelectorAll('.main-nav a')].map((a) => a.textContent?.trim());
+    expect(labels).toEqual(expect.arrayContaining(['Dashboard', 'Subjects', 'Assignments', 'Attendance']));
+
+    element.querySelector<HTMLButtonElement>('.menu-btn')!.click();
+    fixture.detectChanges();
+    const items = [...document.querySelectorAll('a[mat-menu-item] span span')].map((a) => a.textContent?.trim());
+    expect(items).toEqual(labels);
+  });
 });

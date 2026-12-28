@@ -1,0 +1,19 @@
+<main class="page dashboard">
+  <h1>Dashboard</h1>
+
+  <div class="stats" data-testid="stats">
+    <span>XP: coming soon</span>
+    <span>Streak: coming soon</span>
+  </div>
+
+  <div class="cards">
+    @for (title of titles; track title) {
+      <mat-card appearance="outlined" data-testid="card">
+        <mat-card-content>
+          <h2 class="section-title">{{ title }}</h2>
+          <p class="muted">Coming soon</p>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+</main>
