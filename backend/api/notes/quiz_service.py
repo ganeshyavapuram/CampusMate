@@ -26,6 +26,11 @@ def create_quiz(db: Session, user: User, note_id: str) -> list[QuestionOut]:
     return _without_answers(_load(note))
 
 
+def regenerate_quiz(db: Session, user: User, note_id: str) -> list[QuestionOut]:
+    """A new quiz. The old one stays if the AI fails, and past attempts are always kept (US-022)."""
+    return _without_answers(_load(_generate_quiz(db, user, find_note(db, user, note_id))))
+
+
 def submit_attempt(db: Session, user: User, note_id: str, answers: list[int | None]) -> AttemptResult:
     """Marks the quiz here, never in the browser, and saves the score. Quizzes earn no XP (US-019)."""
     note = find_note(db, user, note_id)

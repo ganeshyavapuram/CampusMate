@@ -80,6 +80,11 @@ def create_summary(db: Session, user: User, note_id: str) -> NoteDetail:
     return _to_detail(db, note)
 
 
+def regenerate_summary(db: Session, user: User, note_id: str) -> NoteDetail:
+    """A new summary. The old one stays if the AI fails (US-022)."""
+    return _to_detail(db, _generate_summary(db, user, find_note(db, user, note_id)))
+
+
 def _generate_summary(db: Session, user: User, note: Note) -> Note:
     note_id = note.id
     summary = ask_ai_for(db, user, summary_prompt(note.extracted_text or ""))

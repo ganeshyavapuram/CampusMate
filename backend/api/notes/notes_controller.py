@@ -45,3 +45,11 @@ def rename_note(db: Session, user: User, note_id: str, data: NoteUpdate) -> Note
 
 def delete_note(db: Session, user: User, note_id: str) -> None:
     http_errors.run(lambda: notes_service.delete_note(db, user, note_id))
+
+
+def regenerate_summary(db: Session, user: User, note_id: str) -> NoteDetail:
+    return http_errors.run(lambda: notes_service.regenerate_summary(db, user, note_id))
+
+
+def regenerate_quiz(db: Session, user: User, note_id: str) -> list[QuestionOut]:
+    return http_errors.run(lambda: quiz_service.regenerate_quiz(db, user, note_id))

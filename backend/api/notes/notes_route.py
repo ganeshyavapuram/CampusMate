@@ -84,3 +84,19 @@ def list_attempts(
 ) -> AttemptHistory:
     """Past attempts, newest first, and the best one."""
     return notes_controller.list_attempts(db, user, note_id)
+
+
+@notes_router.post("/{note_id}/summary/regenerate", response_model=NoteDetail)
+def regenerate_summary(
+    note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> NoteDetail:
+    """Replaces the summary with a new one. If the AI fails, the old one is unchanged."""
+    return notes_controller.regenerate_summary(db, user, note_id)
+
+
+@notes_router.post("/{note_id}/quiz/regenerate", response_model=list[QuestionOut])
+def regenerate_quiz(
+    note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> list[QuestionOut]:
+    """Replaces the quiz with a new one. If the AI fails, the old one is unchanged. Attempts are kept."""
+    return notes_controller.regenerate_quiz(db, user, note_id)
