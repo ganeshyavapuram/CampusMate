@@ -8,6 +8,7 @@ from api.dashboard.dashboard_route import dashboard_router
 from api.gamification.gamification_route import gamification_router
 from api.notes.notes_route import notes_router
 from api.planner.planner_route import planner_router
+from api.reports.reports_route import reports_router
 from api.subjects.subjects_route import subjects_router
 from api.subjects.timetable_route import timetable_router
 
@@ -30,3 +31,4 @@ api_router.include_router(gamification_router)
 api_router.include_router(dashboard_router)
 api_router.include_router(planner_router)
 api_router.include_router(notes_router)
+api_router.include_router(reports_router)

@@ -118,7 +118,7 @@ A request flows downward only:
 3. Features do not import each other, with these exceptions:
    - everyone may use `get_current_user` from `api/auth`;
    - the assignments, planner and notes services may call `gamification_service`;
-   - the dashboard service may read through other features' services, because it only combines their data. No feature imports the dashboard.
+   - the dashboard and reports services may read through other features' services, because they only combine their data. No feature imports the dashboard or reports.
 4. Only `utils/ai_client.py` calls the AI provider.
 5. Database models live in `db/`, never inside a feature.
 
@@ -262,6 +262,7 @@ The Notion tasks were written before this layout was chosen. Use these paths ins
 | NOTE-01 | `backend/api/notes/`, `backend/utils/file_validation.py` |
 | NOTE-02 | `backend/utils/text_extract.py` |
 | NOTE-04, NOTE-06 | `backend/api/notes/notes_service.py`, `notes_prompts.py` |
+| REP-01 | `backend/api/reports/` |
 | TEST-01 | `backend/tests/api/common/test_data_isolation.py` |
 | API-01 | `frontend/.../core/http/api.service.ts` |
 | AUTH-02 | `frontend/.../features/auth/login/` |
