@@ -19,3 +19,9 @@ export function notInPast(saved: () => string | null | undefined): ValidatorFn {
   return ({ value }: AbstractControl<string>): ValidationErrors | null =>
     !value || value >= localToday() || value === saved() ? null : { pastDate: true };
 }
+
+/** Daily study hours: 0.5 to 12, in steps of 0.5 (US-011). */
+export function studyHours({ value }: AbstractControl<number | null>): ValidationErrors | null {
+  if (value === null) return { required: true };
+  return value >= 0.5 && value <= 12 && value * 2 === Math.round(value * 2) ? null : { studyHours: true };
+}

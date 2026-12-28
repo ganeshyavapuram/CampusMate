@@ -1,0 +1,65 @@
+<main class="page">
+  <h1>Welcome to CampusMate</h1>
+  <p class="page-intro">Two quick questions, so your dashboard and study plan aren't empty on day one.</p>
+
+  <form [formGroup]="form" (ngSubmit)="finish()" novalidate data-testid="setup-form">
+    <mat-card appearance="outlined" class="form-card">
+      <mat-card-content formArrayName="subjects">
+        <h2 class="section-title">1. What are you studying?</h2>
+        @for (row of rows.controls; track row; let i = $index) {
+          <fieldset [formGroupName]="i" data-testid="subject-row">
+            <legend class="cdk-visually-hidden">Subject {{ i + 1 }}</legend>
+            <div class="form-fields">
+              <mat-form-field appearance="outline" class="wide">
+                <mat-label>Subject name</mat-label>
+                <input matInput formControlName="name" autocomplete="off" data-testid="name-input" />
+                @if (row.controls.name.hasError('required')) {
+                  <mat-error>Enter a name, or remove this subject.</mat-error>
+                } @else {
+                  <mat-error>Use {{ nameMax }} characters or fewer.</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Exam date</mat-label>
+                <input matInput type="date" formControlName="exam_date" [min]="today" data-testid="exam-input" />
+                <mat-hint>Optional</mat-hint>
+                <mat-error>The exam date can't be in the past.</mat-error>
+              </mat-form-field>
+            </div>
+            <div class="row-end">
+              <mat-checkbox formControlName="is_weak_subject" data-testid="weak-checkbox">
+                I find this subject difficult
+              </mat-checkbox>
+              @if (rows.length > 1 && row.enabled) {
+                <button mat-button type="button" (click)="rows.removeAt(i)" data-testid="remove-row">Remove</button>
+              }
+            </div>
+          </fieldset>
+        }
+        <button mat-stroked-button type="button" (click)="addRow()" data-testid="add-row">
+          <mat-icon>add</mat-icon>
+          Add another subject
+        </button>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="form-card">
+      <mat-card-content>
+        <h2 class="section-title">2. How long can you study each day?</h2>
+        <mat-form-field appearance="outline">
+          <mat-label>Hours a day</mat-label>
+          <input matInput type="number" min="0.5" max="12" step="0.5" formControlName="hours" data-testid="hours-input" />
+          <mat-hint>You can change this later</mat-hint>
+          <mat-error>Choose 0.5 to 12 hours, in half hours.</mat-error>
+        </mat-form-field>
+      </mat-card-content>
+    </mat-card>
+
+    @if (error()) {
+      <p class="form-error" role="alert" data-testid="setup-error">{{ error() }}</p>
+    }
+    <div class="form-actions">
+      <button mat-flat-button type="submit" [disabled]="saving() || !hasName()" data-testid="finish">Finish</button>
+    </div>
+  </form>
+</main>

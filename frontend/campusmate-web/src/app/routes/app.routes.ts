@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '../core/auth/auth.guard';
+import { needsSetup, needsSubjects } from '../core/auth/setup.guard';
 import { ShellComponent } from '../core/layout/shell/shell.component';
 import { LoginComponent } from '../features/auth/login/login.component';
 
@@ -13,6 +14,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
+        canActivate: [needsSubjects],
         loadComponent: () => import('../features/dashboard/pages/dashboard.page').then((m) => m.DashboardPage),
       },
       {
@@ -26,6 +28,11 @@ export const routes: Routes = [
       {
         path: 'attendance',
         loadChildren: () => import('../features/attendance/attendance.routes').then((m) => m.ATTENDANCE_ROUTES),
+      },
+      {
+        path: 'setup',
+        canActivate: [needsSetup],
+        loadComponent: () => import('../features/subjects/pages/setup.page').then((m) => m.SetupPage),
       },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
