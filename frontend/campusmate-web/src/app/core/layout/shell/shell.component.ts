@@ -35,6 +35,7 @@ export class ShellComponent {
     { path: '/assignments', label: 'Assignments', icon: 'assignment' },
     { path: '/attendance', label: 'Attendance', icon: 'how_to_reg' },
     { path: '/planner', label: 'Planner', icon: 'event_note' },
+    { path: '/notes', label: 'Notes', icon: 'description' },
   ];
 
   async logout(): Promise<void> {

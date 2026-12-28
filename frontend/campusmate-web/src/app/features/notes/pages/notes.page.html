@@ -1,0 +1,40 @@
+<main class="page">
+  <h1>Notes</h1>
+  <p class="page-intro">Upload your notes to get a short summary and a quiz.</p>
+
+  <app-load-state [loading]="loading()" [error]="loadError()" label="Loading notes" (retry)="load()">
+    @if (subjects().length === 0) {
+      <p class="state" data-testid="no-subjects">
+        <span>A note belongs to a subject. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
+      </p>
+    } @else {
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-content>
+          <h2 class="section-title">Upload a note</h2>
+          <app-upload-form [subjects]="subjects()" [busy]="uploading()" (upload)="upload($event)" />
+          @if (uploadError()) {
+            <p class="form-error" role="alert" data-testid="upload-error">{{ uploadError() }}</p>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <section aria-labelledby="your-notes">
+        <h2 id="your-notes" class="section-title">Your notes</h2>
+        @if (notes().length > 0) {
+          <ul class="row-list">
+            @for (note of notes(); track note.id) {
+              <li class="row" data-testid="note">
+                <div class="row-main">
+                  <div class="row-title">{{ note.title }}</div>
+                  <div class="muted">{{ note.subject_name }} · Uploaded {{ note.uploaded_at | date: 'd MMM y' }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="state" data-testid="empty">No notes yet</p>
+        }
+      </section>
+    }
+  </app-load-state>
+</main>

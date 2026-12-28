@@ -38,6 +38,10 @@ export const routes: Routes = [
         loadChildren: () => import('../features/planner/planner.routes').then((m) => m.PLANNER_ROUTES),
       },
       {
+        path: 'notes',
+        loadChildren: () => import('../features/notes/notes.routes').then((m) => m.NOTES_ROUTES),
+      },
+      {
         path: 'setup',
         canActivate: [needsSetup],
         loadComponent: () => import('../features/subjects/pages/setup.page').then((m) => m.SetupPage),
