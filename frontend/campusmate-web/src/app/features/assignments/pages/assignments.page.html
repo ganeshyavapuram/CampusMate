@@ -39,7 +39,12 @@
       @if (shown().length > 0) {
         <ul class="row-list">
           @for (assignment of shown(); track assignment.id) {
-            <li class="row" data-testid="assignment">
+            <li
+              class="row"
+              [id]="assignment.id"
+              [class.highlighted]="assignment.id === linked()"
+              data-testid="assignment"
+            >
               <div class="row-main">
                 <div class="row-title">
                   <span data-testid="title">{{ assignment.title }}</span>

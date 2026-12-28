@@ -1,14 +1,26 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
+import { RemindersService } from '../../../core/reminders/reminders.service';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -51,6 +63,10 @@ import { AssignmentsService } from '../services/assignments.service';
     .list-head .section-title {
       margin: 0;
     }
+
+    .highlighted {
+      background: var(--mat-sys-secondary-container, #dae2f9);
+    }
   `,
 })
 export class AssignmentsPage implements OnInit {
@@ -58,6 +74,7 @@ export class AssignmentsPage implements OnInit {
 
   private readonly subjectsService = inject(SubjectsService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly reminders = inject(RemindersService);
   private readonly dialog = inject(MatDialog);
   private readonly form = viewChild(AssignmentFormComponent);
 
@@ -68,8 +85,19 @@ export class AssignmentsPage implements OnInit {
   protected readonly busyId = signal<string | null>(null);
   protected readonly filter = signal<Assignment['status']>('pending');
   protected readonly shown = computed(() => this.assignments().filter((a) => a.status === this.filter()));
+  /** The assignment a reminder link points to. */
+  protected readonly linked = toSignal(inject(ActivatedRoute).fragment);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+
+  constructor() {
+    const injector = inject(Injector);
+    effect(() => {
+      const id = this.linked();
+      if (!id || !this.assignments().some((a) => a.id === id)) return;
+      afterNextRender(() => document.getElementById(id)?.scrollIntoView?.({ block: 'center' }), { injector });
+    });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -144,6 +172,7 @@ export class AssignmentsPage implements OnInit {
     this.assignmentsService.list().subscribe({
       next: (assignments) => {
         this.assignments.set(assignments);
+        this.reminders.show(assignments);
         this.loading.set(false);
       },
       error: (error) => {

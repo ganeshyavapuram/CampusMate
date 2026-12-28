@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '../core/auth/auth.guard';
 import { needsSetup, needsSubjects } from '../core/auth/setup.guard';
-import { ShellComponent } from '../core/layout/shell/shell.component';
 import { LoginComponent } from '../features/auth/login/login.component';
 
 export const routes: Routes = [
@@ -9,7 +8,8 @@ export const routes: Routes = [
   // Every signed-in page goes under the shell, so the guard and the Logout toolbar cover it.
   {
     path: '',
-    component: ShellComponent,
+    // Loaded after sign-in, which keeps the login page small.
+    loadComponent: () => import('../core/layout/shell/shell.component').then((m) => m.ShellComponent),
     canActivate: [authGuard],
     children: [
       {
