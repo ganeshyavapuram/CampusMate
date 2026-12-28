@@ -45,6 +45,7 @@ class AssignmentOut(BaseModel):
     description: str | None
     due_date: date
     status: AssignmentStatus
+    is_due_soon: bool  # pending and due today or tomorrow (US-027)
     completed_at: UtcDateTime | None
 
 

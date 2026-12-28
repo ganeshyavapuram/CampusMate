@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiService } from '../../../core/http/api.service';
-import { Assignment, AssignmentInput } from '../models/assignment.model';
+import { Assignment, AssignmentInput, CompletedAssignment } from '../models/assignment.model';
 
 /** Talks to /api/v1/assignments. */
 @Injectable({ providedIn: 'root' })
@@ -18,5 +18,13 @@ export class AssignmentsService {
 
   create(input: AssignmentInput): Observable<Assignment> {
     return this.http.post<Assignment>(this.api.url('/assignments'), input);
+  }
+
+  complete(id: string): Observable<CompletedAssignment> {
+    return this.http.post<CompletedAssignment>(this.url(id, '/complete'), null);
+  }
+
+  private url(id: string, action = ''): string {
+    return this.api.url(`/assignments/${encodeURIComponent(id)}${action}`);
   }
 }

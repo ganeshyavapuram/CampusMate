@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
@@ -8,13 +9,14 @@ import { LoadStateComponent } from '../../../shared/components/load-state/load-s
 import { Subject } from '../../../shared/models/subject.model';
 import { SubjectsService } from '../../../shared/services/subjects.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { rewardText } from '../../../shared/utils/rewards';
 import { AssignmentFormComponent } from '../components/assignment-form.component';
 import { Assignment, AssignmentInput } from '../models/assignment.model';
 import { AssignmentsService } from '../services/assignments.service';
 
 @Component({
   selector: 'app-assignments-page',
-  imports: [DatePipe, RouterLink, MatCardModule, LoadStateComponent, AssignmentFormComponent],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, LoadStateComponent, AssignmentFormComponent],
   templateUrl: './assignments.page.html',
 })
 export class AssignmentsPage implements OnInit {
@@ -28,6 +30,7 @@ export class AssignmentsPage implements OnInit {
   protected readonly subjectsLoaded = signal(false);
   protected readonly saving = signal(false);
   protected readonly assignments = signal<Assignment[]>([]);
+  protected readonly busyId = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
 
@@ -54,6 +57,23 @@ export class AssignmentsPage implements OnInit {
       error: (error) => {
         this.saving.set(false);
         this.fail(error, "Couldn't add the assignment. Please try again.");
+      },
+    });
+  }
+
+  protected complete(assignment: Assignment): void {
+    this.busyId.set(assignment.id);
+    this.assignmentsService.complete(assignment.id).subscribe({
+      next: ({ reward }) => {
+        this.busyId.set(null);
+        this.snackBar.open(`"${assignment.title}" completed. ${rewardText(reward)}`.trim(), undefined, {
+          duration: 4000,
+        });
+        this.load();
+      },
+      error: (error) => {
+        this.busyId.set(null);
+        this.fail(error, "Couldn't mark it complete. Please try again.");
       },
     });
   }

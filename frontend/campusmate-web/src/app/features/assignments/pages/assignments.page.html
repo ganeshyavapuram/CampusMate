@@ -40,6 +40,9 @@
                   <span class="chip" data-testid="status">{{
                     assignment.status === 'completed' ? 'Completed' : 'Pending'
                   }}</span>
+                  @if (assignment.is_due_soon) {
+                    <span class="chip chip-warn" data-testid="due-soon">Due soon</span>
+                  }
                 </div>
                 <div class="muted">
                   {{ assignment.subject_name }} · Due
@@ -49,6 +52,20 @@
                   <div class="muted">{{ assignment.description }}</div>
                 }
               </div>
+              @if (assignment.status === 'pending') {
+                <div class="row-actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="busyId() === assignment.id"
+                    [attr.aria-label]="'Mark ' + assignment.title + ' complete'"
+                    (click)="complete(assignment)"
+                    data-testid="complete"
+                  >
+                    Mark complete
+                  </button>
+                </div>
+              }
             </li>
           }
         </ul>

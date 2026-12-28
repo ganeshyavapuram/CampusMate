@@ -11,7 +11,7 @@ from api.assignments.assignments_schemas import (
     AssignmentStatus,
     AssignmentUpdate,
 )
-from api.assignments.assignments_validation import due_date_error
+from api.assignments.assignments_validation import due_date_error, is_due_soon
 from api.gamification import gamification_service
 from api.gamification.gamification_schemas import CompletionReward
 from core.exceptions import ConflictError, RuleViolationError
@@ -20,7 +20,9 @@ from db.ownership import get_owned_child, get_owned_subject
 from utils.dates import today_for, utc_now
 
 
-def list_assignments(db: Session, user: User, status: AssignmentStatus | None = None) -> list[AssignmentOut]:
+def list_assignments(
+    db: Session, user: User, status: AssignmentStatus | None = None, now: datetime | None = None
+) -> list[AssignmentOut]:
     """The student's assignments, nearest due date first."""
     query = (
         select(Assignment, Subject.name)
@@ -30,14 +32,16 @@ def list_assignments(db: Session, user: User, status: AssignmentStatus | None = 
     )
     if status is not None:
         query = query.where(Assignment.status == status)
-    return [_to_out(assignment, subject_name) for assignment, subject_name in db.execute(query)]
+    today = today_for(user, now)
+    return [_to_out(assignment, subject_name, today) for assignment, subject_name in db.execute(query)]
 
 
 def create_assignment(
     db: Session, user: User, data: AssignmentCreate, now: datetime | None = None
 ) -> AssignmentOut:
     subject = get_owned_subject(db, user, data.subject_id)
-    _check_due_date(data.due_date, today_for(user, now))
+    today = today_for(user, now)
+    _check_due_date(data.due_date, today)
     assignment = Assignment(
         subject_id=subject.id,
         title=data.title,
@@ -47,7 +51,7 @@ def create_assignment(
     )
     db.add(assignment)
     db.commit()
-    return _to_out(assignment, subject.name)
+    return _to_out(assignment, subject.name, today)
 
 
 def update_assignment(
@@ -69,7 +73,7 @@ def update_assignment(
     for field, value in changes.items():
         setattr(assignment, field, value)
     db.commit()
-    return _out(db, assignment)
+    return _out(db, assignment, today_for(user, now))
 
 
 def complete_assignment(
@@ -85,7 +89,7 @@ def complete_assignment(
             db, user, gamification_service.SOURCE_ASSIGNMENT, assignment.id, today_for(user, now)
         )
         db.commit()
-    return AssignmentCompleted(**_out(db, assignment).model_dump(), reward=reward)
+    return AssignmentCompleted(**_out(db, assignment, today_for(user, now)).model_dump(), reward=reward)
 
 
 def delete_assignment(db: Session, user: User, assignment_id: str) -> None:
@@ -97,11 +101,11 @@ def _get_assignment(db: Session, user: User, assignment_id: str) -> Assignment:
     return get_owned_child(db, user, Assignment, assignment_id, "Assignment")
 
 
-def _out(db: Session, assignment: Assignment) -> AssignmentOut:
-    return _to_out(assignment, db.get(Subject, assignment.subject_id).name)
+def _out(db: Session, assignment: Assignment, today: date) -> AssignmentOut:
+    return _to_out(assignment, db.get(Subject, assignment.subject_id).name, today)
 
 
-def _to_out(assignment: Assignment, subject_name: str) -> AssignmentOut:
+def _to_out(assignment: Assignment, subject_name: str, today: date) -> AssignmentOut:
     return AssignmentOut(
         id=assignment.id,
         subject_id=assignment.subject_id,
@@ -110,6 +114,7 @@ def _to_out(assignment: Assignment, subject_name: str) -> AssignmentOut:
         description=assignment.description,
         due_date=assignment.due_date,
         status=assignment.status,
+        is_due_soon=is_due_soon(assignment.status, assignment.due_date, today),
         completed_at=assignment.completed_at,
     )
 

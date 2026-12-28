@@ -204,3 +204,13 @@ def test_another_student_cannot_complete_edit_or_delete_mine(api):
     assert api.delete(f"{ASSIGNMENTS}/{assignment_id}", headers=ARJUN).status_code == 404
     [mine] = api.get(ASSIGNMENTS, headers=PRIYA).json()
     assert (mine["title"], mine["status"]) == ("ER diagram", "pending")
+
+
+@pytest.mark.parametrize(("offset", "expected"), [(-1, False), (0, True), (1, True), (2, False)])
+def test_due_soon_means_pending_and_due_today_or_tomorrow(api, db_session, offset, expected):
+    created = add(api, add_subject(api)).json()
+    db_session.get(Assignment, created["id"]).due_date = TODAY + timedelta(days=offset)
+    db_session.commit()
+    assert api.get(ASSIGNMENTS, headers=PRIYA).json()[0]["is_due_soon"] is expected
+    api.post(f"{ASSIGNMENTS}/{created['id']}/complete", headers=PRIYA)
+    assert api.get(ASSIGNMENTS, headers=PRIYA).json()[0]["is_due_soon"] is False

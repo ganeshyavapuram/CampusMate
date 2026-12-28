@@ -11,6 +11,7 @@ const pending: Assignment = {
   description: 'Chapter 3',
   due_date: '2099-01-15',
   status: 'pending',
+  is_due_soon: false,
   completed_at: null,
 };
 const dbms: Subject = { id: 's1', name: 'DBMS', is_weak_subject: false, exam_date: null };
@@ -95,5 +96,29 @@ describe('AssignmentsPage', () => {
 
   it('points a student without subjects to the Subjects page', () => {
     expect(render([], []).text('no-subjects')).toContain('Add your first subject');
+  });
+
+  it('labels an assignment that is due soon', () => {
+    const page = render([{ ...pending, is_due_soon: true }, completed]);
+    expect(page.all('due-soon').length).toBe(1);
+  });
+
+  it('marks an assignment complete and says what it earned', () => {
+    const page = render([pending]);
+    page.click('complete');
+    expect(page.get<HTMLButtonElement>('complete').disabled).toBe(true);
+    const reward = { xp_awarded: 20, new_badges: ['First Step'] };
+    page.reply('POST', '/assignments/a1/complete', { ...pending, status: 'completed', reward });
+    expect(page.messages).toEqual(['"ER diagram" completed. +20 XP. Badge unlocked: First Step!']);
+    page.reply('GET', '/assignments', [completed]);
+    expect(page.all('complete').length).toBe(0);
+  });
+
+  it('keeps the assignment pending when completing it fails', () => {
+    const page = render([pending]);
+    page.click('complete');
+    page.reply('POST', '/assignments/a1/complete', null, 500);
+    expect(page.messages).toEqual(["Couldn't mark it complete. Please try again."]);
+    expect(page.get<HTMLButtonElement>('complete').disabled).toBe(false);
   });
 });

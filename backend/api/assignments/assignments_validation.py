@@ -1,5 +1,5 @@
 """Pure assignment rules: no database, no HTTP."""
-from datetime import date
+from datetime import date, timedelta
 
 
 def due_date_error(due_date: date, today: date) -> str | None:
@@ -7,3 +7,8 @@ def due_date_error(due_date: date, today: date) -> str | None:
     if due_date < today:
         return "The due date can't be in the past."
     return None
+
+
+def is_due_soon(status: str, due_date: date, today: date) -> bool:
+    """Still to do and due today or tomorrow (US-027)."""
+    return status == "pending" and today <= due_date <= today + timedelta(days=1)
