@@ -1,3 +1,4 @@
+import { AuthService } from '../../../core/auth/auth.service';
 import { Profile } from '../../../core/user/user.service';
 import { PageHarness } from '../../../shared/testing/page-harness';
 import { Rewards } from '../models/rewards.model';
@@ -16,7 +17,7 @@ const newStudent: Rewards = {
 
 describe('ProfilePage', () => {
   function render(rewards: Rewards = newStudent, loaded: Profile = profile): PageHarness<ProfilePage> {
-    const page = new PageHarness(ProfilePage);
+    const page = new PageHarness(ProfilePage, { providers: [{ provide: AuthService, useValue: {} }] });
     page.reply('GET', '/users/me', loaded);
     page.reply('GET', '/rewards', rewards);
     return page;
@@ -47,8 +48,16 @@ describe('ProfilePage', () => {
     expect(page.text('badge')).toContain('Earned 19 Oct 2026');
   });
 
+  it('shows the new name after it is saved', () => {
+    const page = render();
+    page.type('name-input', 'Priya S');
+    page.submit('name-form');
+    page.reply('PATCH', '/users/me', { ...profile, name: 'Priya S' });
+    expect(page.text('name')).toBe('Priya S');
+  });
+
   it('offers to try again when loading fails', () => {
-    const page = new PageHarness(ProfilePage);
+    const page = new PageHarness(ProfilePage, { providers: [{ provide: AuthService, useValue: {} }] });
     page.reply('GET', '/rewards', newStudent);
     page.reply('GET', '/users/me', null, 500);
     expect(page.text('load-error')).toContain("Couldn't load your profile");

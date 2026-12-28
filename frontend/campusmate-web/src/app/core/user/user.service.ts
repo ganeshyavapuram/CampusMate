@@ -28,4 +28,9 @@ export class UserService {
   update(changes: ProfileChanges): Observable<Profile> {
     return this.http.patch<Profile>(this.api.url('/users/me'), changes);
   }
+
+  /** Permanently deletes the student and everything they saved. */
+  deleteAccount(): Observable<void> {
+    return this.http.delete<void>(this.api.url('/users/me'));
+  }
 }

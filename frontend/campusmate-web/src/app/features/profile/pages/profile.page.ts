@@ -8,13 +8,14 @@ import { forkJoin } from 'rxjs';
 import { Profile, UserService } from '../../../core/user/user.service';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { AccountSettingsComponent } from '../components/account-settings.component';
 import { Rewards } from '../models/rewards.model';
 import { RewardsService } from '../services/rewards.service';
 
-/** The student's own details, level, streak and badges (US-038). */
+/** The student's own details, level, streak and badges (US-038), and account settings (US-003). */
 @Component({
   selector: 'app-profile-page',
-  imports: [DatePipe, MatCardModule, MatIconModule, MatProgressBarModule, LoadStateComponent],
+  imports: [DatePipe, MatCardModule, MatIconModule, MatProgressBarModule, AccountSettingsComponent, LoadStateComponent],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.css',
 })

@@ -48,6 +48,8 @@
           </li>
         }
       </ul>
+
+      <app-account-settings [profile]="d.profile" (saved)="data.set({ profile: $event, rewards: d.rewards })" />
     }
   </app-load-state>
 </main>
