@@ -45,7 +45,12 @@
 
         <mat-card appearance="outlined" data-testid="assignments">
           <mat-card-content>
-            <h2 class="section-title">Pending assignments</h2>
+            <h2 class="section-title">
+              Pending assignments
+              @if (overdue() > 0) {
+                <span class="chip chip-bad" data-testid="overdue-count">{{ overdue() }} overdue</span>
+              }
+            </h2>
             <ul class="card-list">
               @for (assignment of d.pending_assignments.slice(0, shown); track assignment.id) {
                 <li>

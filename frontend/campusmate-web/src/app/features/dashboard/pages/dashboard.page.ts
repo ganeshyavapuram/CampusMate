@@ -39,6 +39,9 @@ export class DashboardPage implements OnInit {
   protected readonly shown = 5;
   protected readonly data = signal<Dashboard | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly overdue = computed(
+    () => this.data()?.pending_assignments.filter((assignment) => assignment.is_overdue).length ?? 0,
+  );
   protected readonly nothingLogged = computed(() => {
     const attendance = this.data()?.attendance ?? [];
     return attendance.length > 0 && attendance.every((summary) => summary.status === 'none');

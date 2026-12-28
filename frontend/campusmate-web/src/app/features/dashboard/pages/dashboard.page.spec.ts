@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+
 import { StudySession } from '../../../shared/models/study-session.model';
 import { PageHarness } from '../../../shared/testing/page-harness';
 import { Dashboard } from '../models/dashboard.model';
@@ -114,5 +116,12 @@ describe('DashboardPage', () => {
     page.reply('GET', '/dashboard', { ...empty, rewards: { ...empty.rewards, xp_total: 10 } });
     expect(page.all('unmarked').length).toBe(0);
     expect(page.text('stats')).toContain('10 XP');
+  });
+
+  it('says how many assignments are overdue, also those not in the short list', () => {
+    const pending = Array.from({ length: 7 }, (_, i) => ({ ...assignment, id: `a${i}`, is_overdue: i !== 3 }));
+    expect(render({ pending_assignments: pending }).text('overdue-count')).toBe('6 overdue');
+    TestBed.resetTestingModule();
+    expect(render({ pending_assignments: [assignment] }).all('overdue-count').length).toBe(0);
   });
 });
