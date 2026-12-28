@@ -143,3 +143,80 @@ def test_invalid_input_never_reaches_the_ai(api, subjects, ai):
     generate(api, subjects, 0)
     generate(api, ["old"])
     assert ai.prompts == []
+
+
+# --- PLAN-05: completed and missed -------------------------------------------------------------
+
+
+def mark(api, session_id, action, headers=PRIYA):
+    return api.post(f"{PLANNER}/sessions/{session_id}/{action}", headers=headers)
+
+
+def by_id(api):
+    return {s["id"]: s for s in sessions(api)}
+
+
+def test_completing_a_session_is_safe_to_repeat(api, subjects, db_session):
+    (today_id, past_id) = add_sessions(db_session, (0, "planned"), (-2, "planned"))
+    for session_id in (today_id, past_id, today_id):
+        response = mark(api, session_id, "complete")
+        assert response.status_code == 200
+        assert response.json()["status"] == "completed"
+
+
+@pytest.mark.parametrize("action", ["complete", "missed"])
+def test_a_future_session_cannot_be_marked(api, subjects, db_session, ai, action):
+    (session_id,) = add_sessions(db_session, (1, "planned"))
+    assert mark(api, session_id, action).status_code == 422
+    assert by_id(api)[session_id]["status"] == "planned"
+    assert ai.prompts == []
+
+
+def test_a_marked_session_cannot_be_switched(api, subjects, db_session):
+    done, missed = add_sessions(db_session, (0, "completed"), (0, "missed"))
+    assert mark(api, done, "missed").status_code == 409
+    assert mark(api, missed, "complete").status_code == 409
+
+
+def test_missing_a_session_replaces_only_the_remaining_planned_ones(api, subjects, db_session, ai):
+    missed, done, old_missed, unmarked, later = add_sessions(
+        db_session, (0, "planned"), (0, "completed"), (-2, "missed"), (-1, "planned"), (2, "planned")
+    )
+    db_session.add(StudySession(subject_id="maths", scheduled_date=TODAY, duration_minutes=20))
+    db_session.commit()
+    body = mark(api, missed, "missed").json()
+    assert body["replanned"] is True and body["session"]["status"] == "missed"
+    after = by_id(api)
+    assert [after[i]["status"] for i in (missed, done, old_missed, unmarked)] == [
+        "missed", "completed", "missed", "planned",
+    ]
+    assert later not in after
+    assert all(s["scheduled_date"] >= "2026-10-19" for i, s in after.items() if i not in (old_missed, unmarked))
+    assert '"dbms"' in ai.prompts[0] and '"maths"' in ai.prompts[0] and '"old"' not in ai.prompts[0]
+
+
+def test_if_the_replan_fails_the_mark_is_kept_and_it_can_be_retried(api, subjects, db_session, ai):
+    missed, later = add_sessions(db_session, (0, "planned"), (2, "planned"))
+    db_session.add(StudySession(subject_id="maths", scheduled_date=TODAY, duration_minutes=20))
+    db_session.commit()
+    ai.replies = [AIUnavailableError(), GOOD]
+    body = mark(api, missed, "missed").json()
+    assert body["replanned"] is False and "unchanged" in body["message"]
+    assert (by_id(api)[missed]["status"], by_id(api)[later]["status"]) == ("missed", "planned")
+
+    assert mark(api, missed, "missed").json()["replanned"] is True
+    assert later not in by_id(api)
+
+
+def test_a_missed_session_for_a_finished_exam_needs_no_ai(api, subjects, db_session, ai):
+    session = StudySession(subject_id="old", scheduled_date=TODAY - timedelta(days=2), duration_minutes=30)
+    db_session.add(session)
+    db_session.commit()
+    assert mark(api, session.id, "missed").json()["replanned"] is True
+    assert ai.prompts == []
+
+
+def test_another_students_session_is_not_found(api, subjects, db_session):
+    (session_id,) = add_sessions(db_session, (0, "planned"))
+    assert mark(api, session_id, "complete", ARJUN).status_code == 404
+    assert mark(api, session_id, "missed", ARJUN).status_code == 404

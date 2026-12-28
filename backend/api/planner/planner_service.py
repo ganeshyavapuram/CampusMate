@@ -6,10 +6,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from api.planner.planner_prompts import timetable_prompt
-from api.planner.planner_schemas import GenerateRequest, PlannedSession, SessionOut
+from api.planner.planner_schemas import GenerateRequest, MissedOut, PlannedSession, SessionOut
 from api.planner.planner_validation import PlanSubject, timetable_error
-from core.exceptions import AIUnavailableError, NotFoundError, RuleViolationError
+from core.exceptions import (
+    AILimitReachedError,
+    AIUnavailableError,
+    ConflictError,
+    NotFoundError,
+    RuleViolationError,
+)
 from db.models import StudySession, Subject, User
+from db.ownership import get_owned_child
 from utils.ai_json import parse_reply
 from utils.ai_quota import ask_ai_for
 from utils.dates import today_for
@@ -19,6 +26,10 @@ logger = logging.getLogger(__name__)
 # How far to plan when none of the subjects has an exam date.
 DAYS_WITHOUT_EXAMS = timedelta(days=13)
 
+# Used for a re-plan only if the student has never saved their study hours.
+DEFAULT_DAILY_HOURS = 2.0
+
+REPLAN_FAILED = "The session is marked missed, but the AI couldn't make a new plan. Your other sessions are unchanged."
 BAD_PLAN = "The AI service is unavailable: it couldn't make a valid plan. Nothing was changed. Please try again later."
 
 
@@ -46,6 +57,51 @@ def generate_plan(db: Session, user: User, data: GenerateRequest, now: datetime 
     _check_chosen_subjects(db, user, data.subject_ids, today)
     _replace_plan(db, user, set(data.subject_ids), data.daily_hours, today)
     return list_sessions(db, user, now=now)
+
+
+def complete_session(db: Session, user: User, session_id: str, now: datetime | None = None) -> SessionOut:
+    """Marks a session dated today or earlier completed. Repeating it changes nothing (US-013)."""
+    today = today_for(user, now)
+    session = _get_session(db, user, session_id)
+    if session.status == "missed":
+        raise ConflictError("This session was already marked missed.")
+    if session.status == "planned":
+        _check_has_started(session, today)
+        session.status = "completed"
+        db.commit()
+    return _out(db, session, today)
+
+
+def miss_session(db: Session, user: User, session_id: str, now: datetime | None = None) -> MissedOut:
+    """Marks a session missed, then re-plans the remaining work (US-014).
+
+    The mark is saved first, so a failed re-plan doesn't lose it. Calling this again for a missed
+    session tries the re-plan again.
+    """
+    today = today_for(user, now)
+    session = _get_session(db, user, session_id)
+    if session.status == "completed":
+        raise ConflictError("This session was already marked completed.")
+    if session.status == "planned":
+        _check_has_started(session, today)
+        session.status = "missed"
+        db.commit()
+    try:
+        _replan_remaining(db, user, session.subject_id, today)
+    except (AIUnavailableError, AILimitReachedError) as error:
+        db.rollback()
+        reason = error.message if isinstance(error, AILimitReachedError) else REPLAN_FAILED
+        return MissedOut(session=_out(db, session, today), replanned=False, message=reason)
+    return MissedOut(session=_out(db, session, today), replanned=True, message=None)
+
+
+def _replan_remaining(db: Session, user: User, missed_subject_id: str, today: date) -> None:
+    remaining = _planned_from(db, user, today)
+    ids = {s.subject_id for s in remaining} | {missed_subject_id}
+    still_useful = {s.id for s in _plan_subjects(db, user, ids) if s.exam_date is None or s.exam_date >= today}
+    if still_useful:
+        hours = user.daily_study_hours or DEFAULT_DAILY_HOURS
+        _replace_plan(db, user, still_useful, hours, today, must_include=still_useful)
 
 
 def _replace_plan(
@@ -107,6 +163,15 @@ def save_timetable(
     )
 
 
+def _get_session(db: Session, user: User, session_id: str) -> StudySession:
+    return get_owned_child(db, user, StudySession, session_id, "Study session")
+
+
+def _check_has_started(session: StudySession, today: date) -> None:
+    if session.scheduled_date > today:
+        raise RuleViolationError("This session is in the future, so it can't be marked yet.")
+
+
 def _planned_from(db: Session, user: User, today: date) -> list[StudySession]:
     """The planned sessions a new plan replaces."""
     query = (
@@ -130,6 +195,10 @@ def _check_chosen_subjects(db: Session, user: User, subject_ids: list[str], toda
     for subject in subjects:
         if subject.exam_date is not None and subject.exam_date < today:
             raise RuleViolationError(f"The exam date for {subject.name} has passed. Update it or leave it out.")
+
+
+def _out(db: Session, session: StudySession, today: date) -> SessionOut:
+    return _to_out(session, db.get(Subject, session.subject_id).name, today)
 
 
 def _to_out(session: StudySession, subject_name: str, today: date) -> SessionOut:

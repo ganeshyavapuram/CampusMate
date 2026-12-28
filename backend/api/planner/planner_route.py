@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from api.auth.auth_dependency import get_current_user
 from api.planner import planner_controller
-from api.planner.planner_schemas import GenerateRequest, SessionOut
+from api.planner.planner_schemas import GenerateRequest, MissedOut, SessionOut
 from db.database import get_db
 from db.models import User
 
@@ -34,3 +34,23 @@ def generate_plan(
     plan is then unchanged.
     """
     return planner_controller.generate_plan(db, user, data)
+
+
+@planner_router.post("/sessions/{session_id}/complete", response_model=SessionOut)
+def complete_session(
+    session_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> SessionOut:
+    """Marks a session completed. Safe to repeat. 422 for a future session, 409 for a missed one."""
+    return planner_controller.complete_session(db, user, session_id)
+
+
+@planner_router.post("/sessions/{session_id}/missed", response_model=MissedOut)
+def miss_session(
+    session_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> MissedOut:
+    """Marks a session missed and re-plans the rest.
+
+    If only the re-plan fails, the answer is still 200 with "replanned": false and a message;
+    send the request again to retry.
+    """
+    return planner_controller.miss_session(db, user, session_id)

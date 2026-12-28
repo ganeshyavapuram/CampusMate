@@ -28,3 +28,9 @@ class SessionOut(BaseModel):
     duration_minutes: int
     status: SessionStatus
     not_marked: bool  # still planned although its day has passed (US-013)
+
+
+class MissedOut(BaseModel):
+    session: SessionOut
+    replanned: bool  # False: the old plan is unchanged; send the request again to retry
+    message: str | None
