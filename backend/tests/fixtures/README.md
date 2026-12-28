@@ -1,0 +1,7 @@
+# Saved AI replies
+
+The tests use these files instead of calling the AI (ADR-028). They were written by hand in the
+format the prompts ask for. When an OpenRouter key is available, replace each `*_ok.json` with a real
+reply, keeping the subject ids and dates the tests expect.
+
+- `timetable_ok.json`: made on 2026-10-19 for `dbms` (weak, exam 24 Oct) and `maths` (exam 26 Oct)

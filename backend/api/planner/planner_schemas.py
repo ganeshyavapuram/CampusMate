@@ -1,5 +1,5 @@
 """Request and response models for the study planner (US-010 to US-015)."""
-from datetime import date
+import datetime as dt
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
@@ -12,11 +12,19 @@ class GenerateRequest(BaseModel):
     daily_hours: Annotated[float, Field(ge=0.5, le=12, multiple_of=0.5)]
 
 
+class PlannedSession(BaseModel):
+    """One session as the AI must send it."""
+
+    date: dt.date
+    subject_id: str
+    duration_minutes: int
+
+
 class SessionOut(BaseModel):
     id: str
     subject_id: str
     subject_name: str
-    scheduled_date: date
+    scheduled_date: dt.date
     duration_minutes: int
     status: SessionStatus
     not_marked: bool  # still planned although its day has passed (US-013)
