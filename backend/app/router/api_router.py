@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 
 from api.assignments.assignments_route import assignments_router
+from api.attendance.attendance_route import attendance_router
 from api.auth.auth_route import auth_router
 from api.subjects.subjects_route import subjects_router
 from api.subjects.timetable_route import timetable_router
@@ -20,3 +21,4 @@ api_router.include_router(auth_router)
 api_router.include_router(subjects_router)
 api_router.include_router(assignments_router)
 api_router.include_router(timetable_router)
+api_router.include_router(attendance_router)
