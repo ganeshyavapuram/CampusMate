@@ -10,6 +10,7 @@ from db.ownership import get_owned_child, get_owned_subject
 from utils.dates import utc_now
 from utils.file_storage import delete_files, save_file
 from utils.file_validation import check_note_file
+from utils.text_extract import extract_text
 
 
 def list_notes(db: Session, user: User) -> list[NoteOut]:
@@ -28,11 +29,18 @@ def get_note(db: Session, user: User, note_id: str) -> NoteDetail:
 
 
 def upload_note(db: Session, user: User, subject_id: str, filename: str, content: bytes) -> NoteDetail:
-    """Checks the file, then saves the note. Nothing is saved for a rejected file (US-023)."""
+    """Checks the file and reads its text, then saves the note. Nothing is saved for a rejected file (US-023)."""
     subject = get_owned_subject(db, user, subject_id)
     extension = check_note_file(filename, content)
+    text = extract_text(content, extension)
     stored = save_file(user.id, extension, content)
-    note = Note(subject_id=subject.id, title=_title_from(filename), file_url=stored, uploaded_at=utc_now())
+    note = Note(
+        subject_id=subject.id,
+        title=_title_from(filename),
+        file_url=stored,
+        extracted_text=text,
+        uploaded_at=utc_now(),
+    )
     db.add(note)
     try:
         db.commit()

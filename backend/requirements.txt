@@ -15,6 +15,7 @@ httpx==0.28.1
 
 # Note uploads
 python-multipart==0.0.37
+pypdf==7.4.2
 
 # Tests
 pytest==9.1.1

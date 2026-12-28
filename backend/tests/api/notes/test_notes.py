@@ -62,6 +62,7 @@ TEN_MB = 10 * 1024 * 1024
         ("no-extension", b"text", "PDF or a plain-text"),
         ("empty.txt", b"", "empty"),
         ("big.txt", b"a" * (TEN_MB + 1), "10 MB"),
+        ("scan.pdf", (FIXTURES / "scanned_notes.pdf").read_bytes(), "scanned document"),
     ],
 )
 def test_a_wrong_file_is_rejected_and_nothing_is_saved(api, dbms, upload_dir, fake_ai, name, content, message):
@@ -74,6 +75,11 @@ def test_a_wrong_file_is_rejected_and_nothing_is_saved(api, dbms, upload_dir, fa
 
 def test_exactly_10_mb_is_accepted(api, dbms):
     assert upload(api, dbms, "big.txt", b"a" * TEN_MB).status_code == 201
+
+
+def test_the_text_is_saved_with_the_note(api, dbms, db_session):
+    upload(api, dbms)
+    assert "Normalisation removes" in db_session.scalar(select(Note)).extracted_text
 
 
 def test_a_path_in_the_file_name_is_ignored(api, dbms, upload_dir):
