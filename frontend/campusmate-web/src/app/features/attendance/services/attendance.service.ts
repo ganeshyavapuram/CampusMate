@@ -19,4 +19,18 @@ export class AttendanceService {
   record(entry: Omit<AttendanceRecord, 'id'>): Observable<AttendanceChange> {
     return this.http.post<AttendanceChange>(this.api.url('/attendance'), entry);
   }
+
+  /** One subject's records, newest first. */
+  records(subjectId: string): Observable<AttendanceRecord[]> {
+    return this.http.get<AttendanceRecord[]>(this.api.url('/attendance'), { params: { subject_id: subjectId } });
+  }
+
+  update(id: string, present: boolean): Observable<AttendanceChange> {
+    return this.http.patch<AttendanceChange>(this.api.url(`/attendance/${encodeURIComponent(id)}`), { present });
+  }
+
+  /** Returns the subject's new figures. */
+  delete(id: string): Observable<AttendanceSummary> {
+    return this.http.delete<AttendanceSummary>(this.api.url(`/attendance/${encodeURIComponent(id)}`));
+  }
 }

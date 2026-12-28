@@ -13,6 +13,7 @@ import { LoadStateComponent } from '../../../shared/components/load-state/load-s
 import { AttendanceSummary } from '../../../shared/models/attendance.model';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { localToday } from '../../../shared/utils/dates';
+import { AttendanceHistoryComponent } from '../components/attendance-history.component';
 import { AttendanceService } from '../services/attendance.service';
 
 @Component({
@@ -26,6 +27,7 @@ import { AttendanceService } from '../services/attendance.service';
     MatInputModule,
     MatSelectModule,
     AttendanceStatusComponent,
+    AttendanceHistoryComponent,
     LoadStateComponent,
   ],
   templateUrl: './attendance.page.html',
@@ -42,6 +44,10 @@ import { AttendanceService } from '../services/attendance.service';
       font-weight: 600;
       overflow-wrap: anywhere;
     }
+
+    .history-toggle {
+      margin: 0.5rem 0 0 -0.75rem;
+    }
   `,
 })
 export class AttendancePage implements OnInit {
@@ -52,6 +58,10 @@ export class AttendancePage implements OnInit {
   protected readonly summaries = signal<AttendanceSummary[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
+  /** The subject whose history is open. */
+  protected readonly openHistory = signal<string | null>(null);
+  /** The subject of an entry that turned out to exist already. */
+  protected readonly alreadyLogged = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
 
@@ -81,8 +91,13 @@ export class AttendancePage implements OnInit {
     });
   }
 
+  protected toggleHistory(subjectId: string): void {
+    this.openHistory.update((open) => (open === subjectId ? null : subjectId));
+  }
+
   protected log(present: boolean): void {
     this.formError.set(null);
+    this.alreadyLogged.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -99,6 +114,7 @@ export class AttendancePage implements OnInit {
       error: (error) => {
         this.saving.set(false);
         this.formError.set(apiErrorMessage(error, "Couldn't log the class. Please try again."));
+        if (error?.status === 409) this.alreadyLogged.set(this.form.controls.subject_id.value);
       },
     });
   }

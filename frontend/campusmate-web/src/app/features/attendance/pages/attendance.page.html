@@ -34,6 +34,11 @@
             </div>
             @if (formError()) {
               <p class="form-error" role="alert" data-testid="form-error">{{ formError() }}</p>
+              @if (alreadyLogged()) {
+                <button mat-button type="button" (click)="openHistory.set(alreadyLogged())" data-testid="edit-existing">
+                  Change it in the history below
+                </button>
+              }
             }
             <div class="form-actions">
               <button mat-stroked-button type="button" [disabled]="saving()" (click)="log(false)" data-testid="absent">
@@ -55,6 +60,22 @@
               <mat-card-content>
                 <h3>{{ summary.subject_name }}</h3>
                 <app-attendance-status [summary]="summary" />
+                @if (summary.total > 0) {
+                  <button
+                    mat-button
+                    type="button"
+                    class="history-toggle"
+                    [attr.aria-expanded]="openHistory() === summary.subject_id"
+                    [attr.aria-label]="summary.subject_name + ' history'"
+                    (click)="toggleHistory(summary.subject_id)"
+                    data-testid="history-toggle"
+                  >
+                    {{ openHistory() === summary.subject_id ? 'Hide history' : 'History' }}
+                  </button>
+                  @if (openHistory() === summary.subject_id) {
+                    <app-attendance-history [summary]="summary" (changed)="show($event)" />
+                  }
+                }
               </mat-card-content>
             </mat-card>
           }
