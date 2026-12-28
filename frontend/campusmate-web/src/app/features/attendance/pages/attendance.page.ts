@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { AttendanceStatusComponent } from '../../../shared/components/attendance-status/attendance-status.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { AttendanceSummary } from '../../../shared/models/attendance.model';
@@ -29,6 +30,7 @@ import { AttendanceService } from '../services/attendance.service';
     AttendanceStatusComponent,
     AttendanceHistoryComponent,
     LoadStateComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './attendance.page.html',
   styles: `

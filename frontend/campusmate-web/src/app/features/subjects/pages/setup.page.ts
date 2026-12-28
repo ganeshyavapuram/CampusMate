@@ -46,7 +46,7 @@ function subjectRow() {
       margin: 0 0 1rem;
       padding: 0 0 0.75rem;
       border: 0;
-      border-bottom: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
 
     .row-end {

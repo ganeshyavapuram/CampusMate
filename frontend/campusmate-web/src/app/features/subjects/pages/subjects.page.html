@@ -62,7 +62,7 @@
         <button mat-stroked-button type="button" (click)="load()">Try again</button>
       </div>
     } @else if (subjects().length === 0) {
-      <p class="state empty" data-testid="empty-state">No subjects yet. Add your first one above.</p>
+      <app-empty-state icon="menu_book" data-testid="empty-state">No subjects yet. Add your first one above.</app-empty-state>
     } @else {
       <ul class="subject-list" data-testid="subject-list">
         @for (subject of subjects(); track subject.id) {

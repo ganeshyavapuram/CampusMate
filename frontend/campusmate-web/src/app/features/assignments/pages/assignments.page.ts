@@ -21,6 +21,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { RemindersService } from '../../../core/reminders/reminders.service';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -48,6 +49,7 @@ import { AssignmentsService } from '../services/assignments.service';
     DeadlineChipComponent,
     LoadStateComponent,
     AssignmentFormComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './assignments.page.html',
   styles: `
@@ -65,7 +67,7 @@ import { AssignmentsService } from '../services/assignments.service';
     }
 
     .highlighted {
-      background: var(--mat-sys-secondary-container, #dae2f9);
+      background: var(--mat-sys-secondary-container);
     }
   `,
 })

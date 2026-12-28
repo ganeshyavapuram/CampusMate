@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, switchMap } from 'rxjs';
 
 import { UserService } from '../../../core/user/user.service';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { AiProgressComponent } from '../../../shared/components/ai-progress/ai-progress.component';
 import {
   ConfirmDialogComponent,
@@ -34,6 +35,7 @@ import { PlannerService } from '../services/planner.service';
     LoadStateComponent,
     PlanFormComponent,
     WeekViewComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './planner.page.html',
   styleUrl: './planner.page.css',

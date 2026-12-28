@@ -7,6 +7,10 @@
 
 .page h1 {
   margin: 0 0 0.5rem;
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .page-intro {
@@ -15,13 +19,13 @@
 
 .page-intro,
 .muted {
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .section-title {
   margin: 0 0 1rem;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
 .state {
@@ -31,7 +35,7 @@
   gap: 0.75rem;
   padding: 2rem 1rem;
   text-align: center;
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .state p {
@@ -43,8 +47,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
-  border-radius: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--cm-radius);
+  background: var(--mat-sys-surface);
   overflow: hidden;
 }
 
@@ -54,7 +59,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 0.5rem 0.75rem 1rem;
-  border-bottom: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
 .row:last-child {
@@ -83,27 +88,27 @@
 /* Labels always carry text, so colour is never the only signal */
 .chip {
   padding: 0.125rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--cm-radius-pill);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  background: var(--mat-sys-surface-container-high, #e2e2e9);
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .chip-good {
-  background: #d3f0da;
-  color: #0b4a1f;
+  background: var(--cm-good);
+  color: var(--cm-on-good);
 }
 
 .chip-warn {
-  background: #ffe7b8;
-  color: #553c00;
+  background: var(--cm-warn);
+  color: var(--cm-on-warn);
 }
 
 .chip-bad {
-  background: var(--mat-sys-error-container, #ffdad6);
-  color: var(--mat-sys-on-error-container, #93000a);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
 }
 
 /* Forms */
@@ -131,7 +136,7 @@
 
 .form-error {
   margin: 0.75rem 0 0;
-  color: var(--mat-sys-error, #ba1a1a);
+  color: var(--mat-sys-error);
 }
 
 .form-actions {
@@ -173,7 +178,7 @@
 }
 
 .card-list li + li {
-  border-top: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-top: 1px solid var(--mat-sys-outline-variant);
 }
 
 /* On paper: the content only */

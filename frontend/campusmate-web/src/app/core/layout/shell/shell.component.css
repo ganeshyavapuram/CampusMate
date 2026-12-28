@@ -2,13 +2,15 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--mat-sys-surface-container, #eceef4);
-  border-bottom: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
 .app-name {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--cm-font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .main-nav {
@@ -17,7 +19,8 @@
 }
 
 .active {
-  background: var(--mat-sys-secondary-container, #dae2f9);
+  background: var(--mat-sys-secondary-container);
+  --mat-button-text-label-text-color: var(--mat-sys-on-secondary-container);
 }
 
 .menu-btn {

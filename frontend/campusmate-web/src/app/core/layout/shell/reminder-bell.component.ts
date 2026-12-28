@@ -48,7 +48,7 @@ import { RemindersService } from '../../reminders/reminders.service';
 
     .due {
       margin-left: 0.5rem;
-      color: var(--mat-sys-on-surface-variant, #44474e);
+      color: var(--mat-sys-on-surface-variant);
     }
 
     .none {

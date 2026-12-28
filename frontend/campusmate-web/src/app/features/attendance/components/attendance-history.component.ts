@@ -66,7 +66,7 @@ import { AttendanceService } from '../services/attendance.service';
       align-items: center;
       gap: 0.5rem;
       min-height: 48px;
-      border-top: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+      border-top: 1px solid var(--mat-sys-outline-variant);
     }
 
     .date {

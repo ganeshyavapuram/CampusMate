@@ -4,9 +4,9 @@
 
   <app-load-state [loading]="loading()" [error]="loadError()" label="Loading planner" (retry)="load()">
     @if (subjects().length === 0) {
-      <p class="state" data-testid="no-subjects">
-        <span>A plan is made from your subjects. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
-      </p>
+      <app-empty-state icon="menu_book" data-testid="no-subjects">
+        A plan is made from your subjects. <a routerLink="/subjects">Add your first subject</a> to get started.
+      </app-empty-state>
     } @else {
       <mat-card appearance="outlined" class="form-card">
         <mat-card-content>
@@ -45,7 +45,7 @@
         @if (busy()) {
           <app-ai-progress label="Making your timetable…" />
         } @else if (sessions().length === 0) {
-          <p class="state" data-testid="no-plan">No plan yet. Generate one above.</p>
+          <app-empty-state icon="event_note" data-testid="no-plan">No plan yet. Generate one above.</app-empty-state>
         } @else {
           <app-week-view [sessions]="sessions()" [afterChange]="reloadSessions" />
         }

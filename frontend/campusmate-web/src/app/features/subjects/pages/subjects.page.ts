@@ -13,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable } from 'rxjs';
 
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -53,6 +54,7 @@ export function describeRemovals(preview: SubjectDeletePreview): string {
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    EmptyStateComponent,
   ],
   // Errors show after typing or submitting, not just for clicking away from the empty name field.
   providers: [{ provide: ErrorStateMatcher, useClass: ShowOnDirtyErrorStateMatcher }],

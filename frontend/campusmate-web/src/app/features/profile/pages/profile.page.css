@@ -34,13 +34,13 @@ h1 {
   flex-direction: column;
   gap: 0.25rem;
   padding: 1rem;
-  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
-  border-radius: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--cm-radius);
 }
 
 /* Grey, but with text that is still easy to read. */
 .badges .locked {
   border-style: dashed;
-  background: var(--mat-sys-surface-container, #eceef4);
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
 }

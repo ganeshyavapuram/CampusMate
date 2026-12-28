@@ -10,7 +10,7 @@ h1 {
 
 .intro {
   margin: 0 0 1.5rem;
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .form-card {
@@ -40,7 +40,7 @@ h1 {
 
 .form-error {
   margin: 0.75rem 0 0;
-  color: var(--mat-sys-error, #ba1a1a);
+  color: var(--mat-sys-error);
 }
 
 .actions {
@@ -57,15 +57,15 @@ h1 {
   gap: 0.75rem;
   padding: 2rem 1rem;
   text-align: center;
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .subject-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
-  border-radius: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--cm-radius);
   overflow: hidden;
 }
 
@@ -75,7 +75,7 @@ h1 {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.5rem 0.5rem 0.5rem 1rem;
-  border-bottom: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
 .subject-row:last-child {
@@ -83,7 +83,7 @@ h1 {
 }
 
 .subject-row.is-editing {
-  background: var(--mat-sys-surface-container, #eceef4);
+  background: var(--mat-sys-surface-container);
 }
 
 .subject-info {
@@ -101,16 +101,16 @@ h1 {
 
 .weak-label {
   padding: 0.125rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--cm-radius-pill);
   font-size: 0.75rem;
   font-weight: 600;
-  background: var(--mat-sys-tertiary-container, #ffd8e4);
-  color: var(--mat-sys-on-tertiary-container, #31111d);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
 }
 
 .exam {
   font-size: 0.875rem;
-  color: var(--mat-sys-on-surface-variant, #44474e);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .row-actions {

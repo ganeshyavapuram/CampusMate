@@ -12,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -37,6 +38,7 @@ import { TimetableService } from '../services/timetable.service';
     MatInputModule,
     MatSelectModule,
     LoadStateComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './timetable.page.html',
   styleUrl: './timetable.page.css',

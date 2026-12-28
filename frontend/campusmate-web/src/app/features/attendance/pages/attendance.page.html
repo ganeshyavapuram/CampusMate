@@ -4,9 +4,9 @@
 
   <app-load-state [loading]="loading()" [error]="loadError()" label="Loading attendance" (retry)="load()">
     @if (summaries().length === 0) {
-      <p class="state" data-testid="empty">
-        <span>Attendance is logged per subject. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
-      </p>
+      <app-empty-state icon="menu_book" data-testid="empty">
+        Attendance is logged per subject. <a routerLink="/subjects">Add your first subject</a> to get started.
+      </app-empty-state>
     } @else {
       <mat-card appearance="outlined" class="form-card">
         <mat-card-content>

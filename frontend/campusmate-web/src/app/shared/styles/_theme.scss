@@ -1,0 +1,81 @@
+// The CampusMate look, defined once (ADR-002 amendment). Everything else uses these values through the
+// --mat-sys-* and --cm-* variables, so changing one here changes it in the whole app.
+//
+// The idea is a student's desk: white paper, blue ballpoint and a yellow highlighter.
+@use '@angular/material' as mat;
+
+$ink: #14183a;
+$ballpoint: #2440d8;
+$highlighter: #e6f94f;
+$paper: #ffffff;
+$desk: #eff2fb;
+
+$display-font: 'Bricolage Grotesque';
+$body-font: 'Figtree';
+
+@mixin theme() {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: (
+        plain-family: $body-font,
+        brand-family: $display-font,
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
+      density: 0,
+    ),
+    $overrides: (
+      primary: $ballpoint,
+      on-primary: $paper,
+      primary-container: #dfe4ff,
+      on-primary-container: #0d1c7a,
+      // The highlighter marks what is active or chosen.
+      secondary-container: $highlighter,
+      on-secondary-container: $ink,
+      surface: $paper,
+      surface-container-low: $desk,
+      surface-container: #e7ebf8,
+      surface-container-high: #dfe4f4,
+      on-surface: $ink,
+      on-surface-variant: #474c6b,
+      outline: #6d7393,
+      outline-variant: #cdd3e8,
+      error: #b3202c,
+      on-error: $paper,
+      error-container: #ffdcdc,
+      on-error-container: #7d0f1a,
+      corner-extra-small: 12px,
+      corner-small: 14px,
+      corner-medium: 20px,
+      corner-large: 24px,
+      corner-extra-large: 28px,
+    )
+  );
+
+  --cm-font-display: #{$display-font}, sans-serif;
+  --cm-radius: 20px;
+  --cm-radius-pill: 999px;
+  --cm-good: #cdf5d6;
+  --cm-on-good: #0b4a1f;
+  --cm-warn: #ffe6a8;
+  --cm-on-warn: #553c00;
+
+  @include mat.button-overrides(
+    (
+      filled-label-text-weight: 700,
+      outlined-label-text-weight: 700,
+      text-label-text-weight: 700,
+    )
+  );
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface),
+      outlined-container-shape: var(--cm-radius),
+    )
+  );
+}

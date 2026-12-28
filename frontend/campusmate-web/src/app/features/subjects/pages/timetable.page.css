@@ -27,13 +27,13 @@
   flex-direction: column;
   margin-bottom: 0.5rem;
   padding: 0.5rem 0.25rem 0 0.75rem;
-  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
-  border-radius: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--cm-radius);
   overflow-wrap: anywhere;
 }
 
 .slot.is-editing {
-  background: var(--mat-sys-surface-container, #eceef4);
+  background: var(--mat-sys-surface-container);
 }
 
 .slot-actions {

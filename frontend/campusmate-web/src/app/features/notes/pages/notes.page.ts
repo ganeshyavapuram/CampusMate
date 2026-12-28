@@ -12,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject as Stream, catchError, debounceTime, forkJoin, merge, switchMap } from 'rxjs';
 
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { Subject } from '../../../shared/models/subject.model';
 import { SubjectsService } from '../../../shared/services/subjects.service';
@@ -35,6 +36,7 @@ import { NotesService } from '../services/notes.service';
     MatSelectModule,
     LoadStateComponent,
     UploadFormComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './notes.page.html',
 })

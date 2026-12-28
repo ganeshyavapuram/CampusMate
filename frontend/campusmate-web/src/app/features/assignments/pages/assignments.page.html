@@ -108,11 +108,11 @@
           }
         </ul>
       } @else if (assignments().length === 0) {
-        <p class="state" data-testid="empty">No assignments yet</p>
+        <app-empty-state icon="assignment" data-testid="empty">No assignments yet</app-empty-state>
       } @else {
-        <p class="state" data-testid="empty">
+        <app-empty-state icon="task_alt" data-testid="empty">
           {{ filter() === 'pending' ? 'Nothing pending. Well done!' : 'No completed assignments yet' }}
-        </p>
+        </app-empty-state>
       }
     </app-load-state>
   </section>

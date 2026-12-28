@@ -4,9 +4,9 @@
 
   <app-load-state [loading]="loading()" [error]="loadError()" label="Loading notes" (retry)="load()">
     @if (subjects().length === 0) {
-      <p class="state" data-testid="no-subjects">
-        <span>A note belongs to a subject. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
-      </p>
+      <app-empty-state icon="menu_book" data-testid="no-subjects">
+        A note belongs to a subject. <a routerLink="/subjects">Add your first subject</a> to get started.
+      </app-empty-state>
     } @else {
       <mat-card appearance="outlined" class="form-card">
         <mat-card-content>
@@ -67,7 +67,7 @@
             }
           </ul>
         } @else {
-          <p class="state" data-testid="empty">{{ filtered() ? 'No notes match' : 'No notes yet' }}</p>
+          <app-empty-state icon="description" data-testid="empty">{{ filtered() ? 'No notes match' : 'No notes yet' }}</app-empty-state>
         }
       </section>
     }

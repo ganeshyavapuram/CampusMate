@@ -9,6 +9,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject as Stream, catchError, switchMap } from 'rxjs';
 
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { WeekNavComponent } from '../../../shared/components/week-nav/week-nav.component';
 import { Subject } from '../../../shared/models/subject.model';
@@ -30,6 +31,7 @@ import { ReportFilter, ReportName, ReportsService } from '../services/reports.se
     MatTabsModule,
     LoadStateComponent,
     WeekNavComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './reports.page.html',
   styleUrl: './reports.page.css',

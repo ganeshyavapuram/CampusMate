@@ -58,8 +58,8 @@ export interface ConfirmDialogData {
     }
 
     .confirm-danger:enabled {
-      --mat-button-filled-container-color: var(--mat-sys-error, #ba1a1a);
-      --mat-button-filled-label-text-color: var(--mat-sys-on-error, #fff);
+      --mat-button-filled-container-color: var(--mat-sys-error);
+      --mat-button-filled-label-text-color: var(--mat-sys-on-error);
     }
   `,
 })

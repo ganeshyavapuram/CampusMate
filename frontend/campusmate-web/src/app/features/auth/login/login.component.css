@@ -5,27 +5,29 @@
   min-height: 100vh;
   padding: 1.5rem 1rem;
   box-sizing: border-box;
-  background: var(--mat-sys-surface-container-low, #f3f3f8);
+  background: var(--mat-sys-surface-container-low);
 }
 
 .login-card {
   max-width: 420px;
   width: 100%;
   padding: 1rem 0.5rem 0.5rem;
-  border-radius: 16px;
-  background: var(--mat-sys-surface, #fff);
+  border-radius: var(--cm-radius);
+  background: var(--mat-sys-surface);
 }
 
 .login-card mat-card-title {
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.2;
-  margin-bottom: 0.25rem;
+  font-family: var(--cm-font-display);
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
 }
 
 .login-card mat-card-subtitle {
   font-size: 0.95rem;
-  color: var(--mat-sys-on-surface-variant, #666);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .login-card mat-card-content {
@@ -35,7 +37,7 @@
 .description {
   margin: 0;
   line-height: 1.5;
-  color: var(--mat-sys-on-surface-variant, #444);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .login-actions {
@@ -47,7 +49,7 @@
 .signin-message {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
-  color: var(--mat-sys-error, #b3261e);
+  color: var(--mat-sys-error);
 }
 
 .google-signin-btn {
@@ -55,7 +57,7 @@
   height: 44px;
   font-size: 1rem;
   font-weight: 500;
-  border-radius: 8px;
+  border-radius: var(--cm-radius);
 }
 
 .google-signin-content {
@@ -66,4 +68,12 @@
 
 .google-icon {
   flex-shrink: 0;
+}
+
+/* The mark of a highlighter pen */
+mark {
+  padding: 0 0.125em;
+  border-radius: 0.25em 0.5em 0.3em 0.45em;
+  background: linear-gradient(transparent 12%, var(--mat-sys-secondary-container) 12% 88%, transparent 88%);
+  color: inherit;
 }
