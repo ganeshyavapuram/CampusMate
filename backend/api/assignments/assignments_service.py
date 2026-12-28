@@ -4,12 +4,12 @@ from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from api.assignments.assignments_schemas import AssignmentCreate, AssignmentOut, AssignmentStatus
+from api.assignments.assignments_schemas import AssignmentCreate, AssignmentOut, AssignmentStatus, AssignmentUpdate
 from api.assignments.assignments_validation import due_date_error
-from core.exceptions import RuleViolationError
+from core.exceptions import ConflictError, RuleViolationError
 from db.models import Assignment, Subject, User
-from db.ownership import get_owned_subject
-from utils.dates import today_for
+from db.ownership import get_owned_child, get_owned_subject
+from utils.dates import today_for, utc_now
 
 
 def list_assignments(db: Session, user: User, status: AssignmentStatus | None = None) -> list[AssignmentOut]:
@@ -40,6 +40,51 @@ def create_assignment(
     db.add(assignment)
     db.commit()
     return _to_out(assignment, subject.name)
+
+
+def update_assignment(
+    db: Session, user: User, assignment_id: str, data: AssignmentUpdate, now: datetime | None = None
+) -> AssignmentOut:
+    assignment = _get_assignment(db, user, assignment_id)
+    if assignment.status == "completed":
+        raise ConflictError("This assignment is completed. Reopen it before changing it.")
+    changes = data.model_dump(include=data.model_fields_set)
+
+    if "subject_id" in changes:
+        get_owned_subject(db, user, changes["subject_id"])
+    # Only a newly chosen date is checked, so an overdue assignment can still be edited (US-025).
+    if "due_date" in changes and changes["due_date"] != assignment.due_date:
+        _check_due_date(changes["due_date"], today_for(user, now))
+    if "description" in changes:
+        changes["description"] = changes["description"] or None
+
+    for field, value in changes.items():
+        setattr(assignment, field, value)
+    db.commit()
+    return _out(db, assignment)
+
+
+def complete_assignment(db: Session, user: User, assignment_id: str) -> AssignmentOut:
+    """Marks it completed. Completing it again changes nothing and is not an error (US-026)."""
+    assignment = _get_assignment(db, user, assignment_id)
+    if assignment.status != "completed":
+        assignment.status = "completed"
+        assignment.completed_at = utc_now()
+        db.commit()
+    return _out(db, assignment)
+
+
+def delete_assignment(db: Session, user: User, assignment_id: str) -> None:
+    db.delete(_get_assignment(db, user, assignment_id))
+    db.commit()
+
+
+def _get_assignment(db: Session, user: User, assignment_id: str) -> Assignment:
+    return get_owned_child(db, user, Assignment, assignment_id, "Assignment")
+
+
+def _out(db: Session, assignment: Assignment) -> AssignmentOut:
+    return _to_out(assignment, db.get(Subject, assignment.subject_id).name)
 
 
 def _to_out(assignment: Assignment, subject_name: str) -> AssignmentOut:

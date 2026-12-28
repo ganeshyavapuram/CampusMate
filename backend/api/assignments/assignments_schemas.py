@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, model_validator
 
 AssignmentStatus = Literal["pending", "completed"]
 
@@ -16,6 +16,22 @@ class AssignmentCreate(BaseModel):
     subject_id: str
     due_date: date
     description: Description | None = None
+
+
+class AssignmentUpdate(BaseModel):
+    """Only the fields sent are changed. Send "description": null to clear the description."""
+
+    title: Title | None = None
+    subject_id: str | None = None
+    due_date: date | None = None
+    description: Description | None = None
+
+    @model_validator(mode="after")
+    def _required_fields_are_not_null(self) -> "AssignmentUpdate":
+        for field in ("title", "subject_id", "due_date"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} can't be null")
+        return self
 
 
 class AssignmentOut(BaseModel):

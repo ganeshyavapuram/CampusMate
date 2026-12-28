@@ -1,9 +1,9 @@
 """Assignment URLs."""
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from api.assignments import assignments_controller
-from api.assignments.assignments_schemas import AssignmentCreate, AssignmentOut, AssignmentStatus
+from api.assignments.assignments_schemas import AssignmentCreate, AssignmentOut, AssignmentStatus, AssignmentUpdate
 from api.auth.auth_dependency import get_current_user
 from db.database import get_db
 from db.models import User
@@ -27,3 +27,30 @@ def create_assignment(
 ) -> AssignmentOut:
     """Adds a pending assignment. 404 if the subject isn't the student's; 422 for a past due date."""
     return assignments_controller.create_assignment(db, user, data)
+
+
+@assignments_router.patch("/{assignment_id}", response_model=AssignmentOut)
+def update_assignment(
+    assignment_id: str,
+    data: AssignmentUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AssignmentOut:
+    """Changes only the fields sent. 409 if it is completed; 422 for a newly chosen past due date."""
+    return assignments_controller.update_assignment(db, user, assignment_id, data)
+
+
+@assignments_router.post("/{assignment_id}/complete", response_model=AssignmentOut)
+def complete_assignment(
+    assignment_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> AssignmentOut:
+    """Marks it completed. Safe to repeat: a completed assignment stays as it is."""
+    return assignments_controller.complete_assignment(db, user, assignment_id)
+
+
+@assignments_router.delete("/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_assignment(
+    assignment_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Response:
+    assignments_controller.delete_assignment(db, user, assignment_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,4 +1,4 @@
-"""ASGN-01: add and list assignments (US-024, US-043, ADR-011)."""
+"""ASGN-01 and ASGN-02: add, list, edit, complete and delete assignments (US-024 to US-026, ADR-011)."""
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -122,3 +122,85 @@ def test_today_is_the_students_own_day(db_session):
     with pytest.raises(RuleViolationError):
         due(date(2026, 10, 18))
     assert due(date(2026, 10, 19)).status == "pending"
+
+
+# --- ASGN-02 --------------------------------------------------------------------------------
+
+
+def patch(api, assignment_id, headers=PRIYA, **body):
+    return api.patch(f"{ASSIGNMENTS}/{assignment_id}", json=body, headers=headers)
+
+
+def complete(api, assignment_id, headers=PRIYA):
+    return api.post(f"{ASSIGNMENTS}/{assignment_id}/complete", headers=headers)
+
+
+def test_completing_removes_it_from_the_pending_list(api):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    done = complete(api, assignment_id)
+    assert done.status_code == 200
+    assert done.json()["status"] == "completed"
+    assert done.json()["completed_at"] is not None
+    assert titles(api, "?status=pending") == []
+
+
+def test_completing_twice_changes_nothing(api):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    first = complete(api, assignment_id).json()
+    second = complete(api, assignment_id)
+    assert second.status_code == 200
+    assert second.json()["completed_at"][:19] == first["completed_at"][:19]
+
+
+def test_editing_shows_in_the_next_get(api):
+    java = add_subject(api, "Java")
+    assignment_id = add(api, add_subject(api), description="old").json()["id"]
+    response = patch(api, assignment_id, title="Normalisation", due_date=day(7), subject_id=java, description=None)
+    assert response.status_code == 200
+    [listed] = api.get(ASSIGNMENTS, headers=PRIYA).json()
+    assert (listed["title"], listed["due_date"], listed["subject_name"], listed["description"]) == (
+        "Normalisation", day(7), "Java", None,
+    )
+
+
+def test_an_overdue_assignment_can_be_renamed_but_not_moved_to_another_past_date(api, db_session):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    db_session.get(Assignment, assignment_id).due_date = TODAY - timedelta(days=2)
+    db_session.commit()
+    assert patch(api, assignment_id, title="Renamed", due_date=day(-2)).status_code == 200
+    moved = patch(api, assignment_id, due_date=day(-1))
+    assert moved.status_code == 422
+    assert "past" in moved.json()["detail"]
+
+
+def test_a_completed_assignment_must_be_reopened_before_editing(api):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    complete(api, assignment_id)
+    assert patch(api, assignment_id, title="New").status_code == 409
+
+
+@pytest.mark.parametrize("field", ["title", "subject_id", "due_date"])
+def test_required_fields_cannot_be_cleared(api, field):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    assert patch(api, assignment_id, **{field: None}).status_code == 422
+
+
+def test_it_cannot_be_moved_to_another_students_subject(api):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    assert patch(api, assignment_id, subject_id=add_subject(api, "Java", ARJUN)).status_code == 404
+
+
+def test_a_deleted_assignment_never_appears_again(api):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    assert api.delete(f"{ASSIGNMENTS}/{assignment_id}", headers=PRIYA).status_code == 204
+    assert titles(api) == []
+    assert api.delete(f"{ASSIGNMENTS}/{assignment_id}", headers=PRIYA).status_code == 404
+
+
+def test_another_student_cannot_complete_edit_or_delete_mine(api):
+    assignment_id = add(api, add_subject(api)).json()["id"]
+    assert complete(api, assignment_id, ARJUN).status_code == 404
+    assert patch(api, assignment_id, ARJUN, title="hacked").status_code == 404
+    assert api.delete(f"{ASSIGNMENTS}/{assignment_id}", headers=ARJUN).status_code == 404
+    [mine] = api.get(ASSIGNMENTS, headers=PRIYA).json()
+    assert (mine["title"], mine["status"]) == ("ER diagram", "pending")
