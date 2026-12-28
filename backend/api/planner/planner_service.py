@@ -1,4 +1,5 @@
 """Study planner business rules. Every query is limited to the signed-in student (ADR-011)."""
+import logging
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
@@ -6,12 +7,14 @@ from sqlalchemy.orm import Session
 
 from api.planner.planner_prompts import timetable_prompt
 from api.planner.planner_schemas import GenerateRequest, PlannedSession, SessionOut
-from api.planner.planner_validation import PlanSubject
-from core.exceptions import NotFoundError, RuleViolationError
+from api.planner.planner_validation import PlanSubject, timetable_error
+from core.exceptions import AIUnavailableError, NotFoundError, RuleViolationError
 from db.models import StudySession, Subject, User
 from utils.ai_json import parse_reply
 from utils.ai_quota import ask_ai_for
 from utils.dates import today_for
+
+logger = logging.getLogger(__name__)
 
 BAD_PLAN = "The AI service is unavailable: it couldn't make a valid plan. Nothing was changed. Please try again later."
 
@@ -54,6 +57,28 @@ def generate_timetable(
     """Asks the AI for a timetable. It is not checked against the rules yet, only for its shape."""
     prompt = timetable_prompt(subjects, int(daily_hours * 60), today, last_day, must_include)
     return parse_reply(ask_ai_for(db, user, prompt), list[PlannedSession], BAD_PLAN)
+
+
+def save_timetable(
+    db: Session,
+    planned: list[PlannedSession],
+    subjects: list[PlanSubject],
+    daily_hours: float,
+    today: date,
+    last_day: date,
+    must_include: set[str] = frozenset(),
+) -> None:
+    """Adds the sessions if the plan follows every rule, otherwise raises and adds none. The caller commits."""
+    error = timetable_error(planned, subjects, daily_hours, today, last_day, must_include)
+    if error:
+        logger.warning("AI timetable rejected: %s", error)
+        raise AIUnavailableError(BAD_PLAN)
+    db.add_all(
+        StudySession(
+            subject_id=p.subject_id, scheduled_date=p.date, duration_minutes=p.duration_minutes, status="planned"
+        )
+        for p in planned
+    )
 
 
 def _sample_timetable(subjects: list[Subject], today: date) -> list[StudySession]:
