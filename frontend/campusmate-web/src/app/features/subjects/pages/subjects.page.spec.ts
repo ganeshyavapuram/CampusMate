@@ -5,8 +5,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { Subject } from '../models/subject.model';
-import { SubjectsPage, describeRemovals, localToday } from './subjects.page';
+import { Subject } from '../../../shared/models/subject.model';
+import { localToday } from '../../../shared/utils/dates';
+import { SubjectsPage, describeRemovals } from './subjects.page';
 
 describe('SubjectsPage', () => {
   const base = `${environment.apiBaseUrl}/subjects`;

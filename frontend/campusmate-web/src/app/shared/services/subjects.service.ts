@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { ApiService } from '../../../core/http/api.service';
+import { ApiService } from '../../core/http/api.service';
 import { Subject, SubjectDeletePreview, SubjectInput } from '../models/subject.model';
 
 /** Talks to /api/v1/subjects (SUBJ-01, SUBJ-03). */

@@ -1,13 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  FormGroupDirective,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from '@angular/forms';
+import { FormControl, FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -25,24 +18,12 @@ import {
   ConfirmDialogData,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
-import { Subject, SubjectDeletePreview, SubjectInput } from '../models/subject.model';
-import { SubjectsService } from '../services/subjects.service';
+import { localToday } from '../../../shared/utils/dates';
+import { notInPast, requiredText } from '../../../shared/utils/validators';
+import { Subject, SubjectDeletePreview, SubjectInput } from '../../../shared/models/subject.model';
+import { SubjectsService } from '../../../shared/services/subjects.service';
 
 export const NAME_MAX_LENGTH = 100;
-
-/** Today in the browser's time zone, as "YYYY-MM-DD" (the format of <input type="date">). */
-export function localToday(now: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/** Name rules from US-005: 1 to 100 characters once surrounding spaces are removed. */
-function subjectName(control: AbstractControl<string>): ValidationErrors | null {
-  const name = (control.value ?? '').trim();
-  if (!name) return { required: true };
-  if (name.length > NAME_MAX_LENGTH) return { tooLong: true };
-  return null;
-}
 
 /** "Also removes 2 assignments, 1 note and 3 attendance records." for the delete dialog. */
 export function describeRemovals(preview: SubjectDeletePreview): string {
@@ -95,8 +76,8 @@ export class SubjectsPage implements OnInit {
   protected readonly busyId = signal<string | null>(null);
 
   protected readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [subjectName] }),
-    examDate: new FormControl('', { nonNullable: true, validators: [(c) => this.notBeforeToday(c)] }),
+    name: new FormControl('', { nonNullable: true, validators: [requiredText(NAME_MAX_LENGTH)] }),
+    examDate: new FormControl('', { nonNullable: true, validators: [notInPast(() => this.editing()?.exam_date)] }),
     isWeak: new FormControl(false, { nonNullable: true }),
   });
 
@@ -213,13 +194,5 @@ export class SubjectsPage implements OnInit {
     this.formError.set(null);
     // resetForm also clears the "submitted" flag; form.reset() alone would show the empty name as an error.
     this.formDirective().resetForm({ name: '', examDate: '', isWeak: false });
-  }
-
-  private notBeforeToday(control: AbstractControl<string>): ValidationErrors | null {
-    const value = control.value;
-    if (!value || value >= this.today) return null;
-    // Editing a subject whose exam has passed: keeping that date is allowed (the back end agrees).
-    if (this.editing()?.exam_date === value) return null;
-    return { pastDate: true };
   }
 }

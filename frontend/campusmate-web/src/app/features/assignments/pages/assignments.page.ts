@@ -1,25 +1,61 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
+import { MatCardModule } from '@angular/material/card';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
 
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
+import { Subject } from '../../../shared/models/subject.model';
+import { SubjectsService } from '../../../shared/services/subjects.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
-import { Assignment } from '../models/assignment.model';
+import { AssignmentFormComponent } from '../components/assignment-form.component';
+import { Assignment, AssignmentInput } from '../models/assignment.model';
 import { AssignmentsService } from '../services/assignments.service';
 
 @Component({
   selector: 'app-assignments-page',
-  imports: [DatePipe, LoadStateComponent],
+  imports: [DatePipe, RouterLink, MatCardModule, LoadStateComponent, AssignmentFormComponent],
   templateUrl: './assignments.page.html',
 })
 export class AssignmentsPage implements OnInit {
   private readonly assignmentsService = inject(AssignmentsService);
 
+  private readonly subjectsService = inject(SubjectsService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly form = viewChild(AssignmentFormComponent);
+
+  protected readonly subjects = signal<Subject[]>([]);
+  protected readonly subjectsLoaded = signal(false);
+  protected readonly saving = signal(false);
   protected readonly assignments = signal<Assignment[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.load();
+    this.subjectsService.list().subscribe({
+      next: (subjects) => {
+        this.subjects.set(subjects);
+        this.subjectsLoaded.set(true);
+      },
+      error: (error) => this.fail(error, "Couldn't load your subjects. Reload the page to add an assignment."),
+    });
+  }
+
+  protected add(input: AssignmentInput): void {
+    this.saving.set(true);
+    this.assignmentsService.create(input).subscribe({
+      next: (created) => {
+        this.saving.set(false);
+        this.form()?.reset();
+        this.snackBar.open(`"${created.title}" added.`, undefined, { duration: 3000 });
+        this.load();
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.fail(error, "Couldn't add the assignment. Please try again.");
+      },
+    });
   }
 
   protected load(): void {
@@ -34,5 +70,9 @@ export class AssignmentsPage implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  private fail(error: unknown, fallback: string): void {
+    this.snackBar.open(apiErrorMessage(error, fallback), 'OK', { duration: 6000 });
   }
 }

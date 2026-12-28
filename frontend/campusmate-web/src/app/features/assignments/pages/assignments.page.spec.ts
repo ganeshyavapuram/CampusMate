@@ -1,3 +1,4 @@
+import { Subject } from '../../../shared/models/subject.model';
 import { PageHarness } from '../../../shared/testing/page-harness';
 import { Assignment } from '../models/assignment.model';
 import { AssignmentsPage } from './assignments.page';
@@ -12,13 +13,25 @@ const pending: Assignment = {
   status: 'pending',
   completed_at: null,
 };
+const dbms: Subject = { id: 's1', name: 'DBMS', is_weak_subject: false, exam_date: null };
 const completed: Assignment = { ...pending, id: 'a2', title: 'Essay', description: null, status: 'completed' };
 
 describe('AssignmentsPage', () => {
-  function render(assignments: Assignment[]): PageHarness<AssignmentsPage> {
+  function render(assignments: Assignment[], subjects = [dbms]): PageHarness<AssignmentsPage> {
     const page = new PageHarness(AssignmentsPage);
     page.reply('GET', '/assignments', assignments);
+    page.reply('GET', '/subjects', subjects);
     return page;
+  }
+
+  /** Fills the form the way a student would, including picking the subject from the list. */
+  function fill(page: PageHarness<AssignmentsPage>, title: string, dueDate: string): void {
+    page.type('title-input', title);
+    page.type('due-date-input', dueDate);
+    page.get('subject-select').querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    page.fixture.detectChanges();
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    page.fixture.detectChanges();
   }
 
   it('lists the title, subject, due date and status of each assignment', () => {
@@ -39,5 +52,48 @@ describe('AssignmentsPage', () => {
     page.click('retry');
     page.reply('GET', '/assignments', [pending]);
     expect(page.all('assignment').length).toBe(1);
+  });
+
+  it('adds an assignment and shows it without a page reload', () => {
+    const page = render([]);
+    fill(page, '  ER diagram ', '2099-01-15');
+    page.type('description-input', 'Chapter 3');
+    page.submit('assignment-form');
+    const post = page.reply('POST', '/assignments', pending, 201);
+    expect(post.request.body).toEqual({
+      title: 'ER diagram',
+      subject_id: 's1',
+      due_date: '2099-01-15',
+      description: 'Chapter 3',
+    });
+    page.reply('GET', '/assignments', [pending]);
+    expect(page.all('assignment').length).toBe(1);
+    expect(page.get<HTMLInputElement>('title-input').value).toBe('');
+    expect(page.element.querySelector('mat-error')).toBeNull();
+  });
+
+  it('sends nothing for an empty form or a past due date', () => {
+    const page = render([]);
+    page.submit('assignment-form');
+    expect(page.text()).toContain('Enter a title.');
+    expect(page.text()).toContain('Choose a subject.');
+    expect(page.text()).toContain('Choose a due date.');
+    fill(page, 'ER diagram', '2000-01-01');
+    page.submit('assignment-form');
+    expect(page.text()).toContain("The due date can't be in the past.");
+    page.expectNoRequests();
+  });
+
+  it("shows the server's message and keeps what was typed", () => {
+    const page = render([]);
+    fill(page, 'ER diagram', '2099-01-15');
+    page.submit('assignment-form');
+    page.reply('POST', '/assignments', { detail: "The due date can't be in the past." }, 422);
+    expect(page.messages).toEqual(["The due date can't be in the past."]);
+    expect(page.get<HTMLInputElement>('title-input').value).toBe('ER diagram');
+  });
+
+  it('points a student without subjects to the Subjects page', () => {
+    expect(render([], []).text('no-subjects')).toContain('Add your first subject');
   });
 });

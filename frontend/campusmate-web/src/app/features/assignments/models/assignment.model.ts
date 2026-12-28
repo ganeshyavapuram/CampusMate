@@ -9,3 +9,11 @@ export interface Assignment {
   status: 'pending' | 'completed';
   completed_at: string | null;
 }
+
+/** Body for adding or editing an assignment. */
+export interface AssignmentInput {
+  title: string;
+  subject_id: string;
+  due_date: string;
+  description: string | null;
+}
