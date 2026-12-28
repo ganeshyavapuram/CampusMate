@@ -1,0 +1,109 @@
+<main class="subjects">
+  <h1>Subjects</h1>
+  <p class="intro">
+    Add the subjects you're studying. Mark the ones you find difficult as weak and set exam dates, so your study
+    plan focuses on what's coming up.
+  </p>
+
+  <mat-card appearance="outlined" class="form-card">
+    <mat-card-content>
+      <h2 class="form-title">{{ editing() ? 'Edit subject' : 'Add a subject' }}</h2>
+
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate data-testid="subject-form">
+        <div class="fields">
+          <mat-form-field appearance="outline" class="name-field">
+            <mat-label>Subject name</mat-label>
+            <input matInput formControlName="name" autocomplete="off" data-testid="name-input" />
+            @if (form.controls.name.hasError('required')) {
+              <mat-error>Enter a subject name.</mat-error>
+            } @else if (form.controls.name.hasError('tooLong')) {
+              <mat-error>Use {{ nameMaxLength }} characters or fewer.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="date-field">
+            <mat-label>Exam date</mat-label>
+            <input matInput type="date" formControlName="examDate" [min]="today" data-testid="exam-date-input" />
+            <mat-hint>Optional</mat-hint>
+            @if (form.controls.examDate.hasError('pastDate')) {
+              <mat-error>The exam date can't be in the past.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <mat-checkbox formControlName="isWeak" data-testid="weak-checkbox">
+          I find this subject difficult (weak subject)
+        </mat-checkbox>
+
+        @if (formError()) {
+          <p class="form-error" role="alert" data-testid="form-error">{{ formError() }}</p>
+        }
+
+        <div class="actions">
+          @if (editing()) {
+            <button mat-button type="button" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
+          }
+          <button mat-flat-button type="submit" [disabled]="saving()" data-testid="save-button">
+            {{ editing() ? 'Save changes' : 'Add subject' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <section class="list-section" aria-labelledby="your-subjects">
+    <h2 id="your-subjects">Your subjects</h2>
+
+    @if (loading()) {
+      <div class="state"><mat-progress-spinner mode="indeterminate" diameter="32" aria-label="Loading subjects" /></div>
+    } @else if (loadError()) {
+      <div class="state" role="alert">
+        <p>{{ loadError() }}</p>
+        <button mat-stroked-button type="button" (click)="load()">Try again</button>
+      </div>
+    } @else if (subjects().length === 0) {
+      <p class="state empty" data-testid="empty-state">No subjects yet. Add your first one above.</p>
+    } @else {
+      <ul class="subject-list" data-testid="subject-list">
+        @for (subject of subjects(); track subject.id) {
+          <li class="subject-row" [class.is-editing]="editing()?.id === subject.id" data-testid="subject-row">
+            <div class="subject-info">
+              <span class="subject-name" data-testid="subject-name">{{ subject.name }}</span>
+              @if (subject.is_weak_subject) {
+                <span class="weak-label" data-testid="weak-label">Weak</span>
+              }
+              <span class="exam">
+                @if (subject.exam_date) {
+                  Exam {{ subject.exam_date | date: 'd MMM y' }}
+                } @else {
+                  No exam date
+                }
+              </span>
+            </div>
+            <div class="row-actions">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="startEdit(subject)"
+                [attr.aria-label]="'Edit ' + subject.name"
+                data-testid="edit-button"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="confirmDelete(subject)"
+                [disabled]="busyId() === subject.id"
+                [attr.aria-label]="'Delete ' + subject.name"
+                data-testid="delete-button"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>

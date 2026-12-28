@@ -15,6 +15,10 @@ export const routes: Routes = [
         path: 'dashboard',
         loadComponent: () => import('../features/dashboard/pages/dashboard.page').then((m) => m.DashboardPage),
       },
+      {
+        path: 'subjects',
+        loadChildren: () => import('../features/subjects/subjects.routes').then((m) => m.SUBJECTS_ROUTES),
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
