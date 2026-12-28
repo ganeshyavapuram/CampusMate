@@ -1,0 +1,65 @@
+<main class="page">
+  <h1>Attendance</h1>
+  <p class="page-intro">Log each class as it happens and see how many you can still miss.</p>
+
+  <app-load-state [loading]="loading()" [error]="loadError()" label="Loading attendance" (retry)="load()">
+    @if (summaries().length === 0) {
+      <p class="state" data-testid="empty">
+        <span>Attendance is logged per subject. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
+      </p>
+    } @else {
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-content>
+          <h2 class="section-title">Log a class</h2>
+          <form [formGroup]="form" novalidate>
+            <div class="form-fields">
+              <mat-form-field appearance="outline" class="wide">
+                <mat-label>Subject</mat-label>
+                <mat-select formControlName="subject_id" data-testid="subject-select">
+                  @for (subject of summaries(); track subject.subject_id) {
+                    <mat-option [value]="subject.subject_id">{{ subject.subject_name }}</mat-option>
+                  }
+                </mat-select>
+                <mat-error>Choose a subject.</mat-error>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Date</mat-label>
+                <input matInput type="date" formControlName="date" [max]="today" data-testid="date-input" />
+                @if (form.controls.date.hasError('required')) {
+                  <mat-error>Choose a date.</mat-error>
+                } @else {
+                  <mat-error>The date can't be in the future.</mat-error>
+                }
+              </mat-form-field>
+            </div>
+            @if (formError()) {
+              <p class="form-error" role="alert" data-testid="form-error">{{ formError() }}</p>
+            }
+            <div class="form-actions">
+              <button mat-stroked-button type="button" [disabled]="saving()" (click)="log(false)" data-testid="absent">
+                Absent
+              </button>
+              <button mat-flat-button type="button" [disabled]="saving()" (click)="log(true)" data-testid="present">
+                Present
+              </button>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <section aria-labelledby="by-subject">
+        <h2 id="by-subject" class="section-title">Your subjects</h2>
+        <div class="subject-cards">
+          @for (summary of summaries(); track summary.subject_id) {
+            <mat-card appearance="outlined" data-testid="subject-card">
+              <mat-card-content>
+                <h3>{{ summary.subject_name }}</h3>
+                <app-attendance-status [summary]="summary" />
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </section>
+    }
+  </app-load-state>
+</main>
