@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 
 import { Subject } from '../../../shared/models/subject.model';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
-import { Assignment, AssignmentInput } from '../models/assignment.model';
+import { Assignment, AssignmentInput } from '../../../shared/models/assignment.model';
 import { AssignmentsService } from '../services/assignments.service';
 import { AssignmentFormComponent } from './assignment-form.component';
 

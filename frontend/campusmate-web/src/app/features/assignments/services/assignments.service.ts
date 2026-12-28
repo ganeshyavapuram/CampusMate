@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiService } from '../../../core/http/api.service';
-import { Assignment, AssignmentInput, CompletedAssignment } from '../models/assignment.model';
+import { Assignment, AssignmentInput, CompletedAssignment } from '../../../shared/models/assignment.model';
 
 /** Talks to /api/v1/assignments. */
 @Injectable({ providedIn: 'root' })

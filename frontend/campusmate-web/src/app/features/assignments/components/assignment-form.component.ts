@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { Subject } from '../../../shared/models/subject.model';
 import { localToday } from '../../../shared/utils/dates';
 import { notInPast, requiredText } from '../../../shared/utils/validators';
-import { Assignment, AssignmentInput } from '../models/assignment.model';
+import { Assignment, AssignmentInput } from '../../../shared/models/assignment.model';
 
 const TITLE_MAX = 150;
 const DESCRIPTION_MAX = 500;

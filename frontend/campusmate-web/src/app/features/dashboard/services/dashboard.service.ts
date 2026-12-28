@@ -3,15 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiService } from '../../../core/http/api.service';
-import { ClassSlot } from '../../../shared/models/timetable.model';
+import { Dashboard } from '../models/dashboard.model';
 
-/** Everything the dashboard shows. */
+/** Everything the dashboard shows, in one request. */
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiService);
 
-  todaysClasses(): Observable<ClassSlot[]> {
-    return this.http.get<ClassSlot[]>(this.api.url('/timetable/today'));
+  get(): Observable<Dashboard> {
+    return this.http.get<Dashboard>(this.api.url('/dashboard'));
   }
 }

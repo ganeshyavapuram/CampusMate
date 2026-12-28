@@ -1,4 +1,4 @@
-import { CompletionReward } from '../../../shared/models/reward.model';
+import { CompletionReward } from './reward.model';
 
 /** An assignment as the back end returns it. due_date is a calendar date, "YYYY-MM-DD". */
 export interface Assignment {

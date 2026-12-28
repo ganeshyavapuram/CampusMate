@@ -13,6 +13,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { DeadlineChipComponent } from '../../../shared/components/deadline-chip/deadline-chip.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { Subject } from '../../../shared/models/subject.model';
 import { SubjectsService } from '../../../shared/services/subjects.service';
@@ -20,7 +21,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { rewardText } from '../../../shared/utils/rewards';
 import { AssignmentFormComponent } from '../components/assignment-form.component';
 import { EditAssignmentData, EditAssignmentDialog } from '../components/edit-assignment.dialog';
-import { Assignment, AssignmentInput } from '../models/assignment.model';
+import { Assignment, AssignmentInput } from '../../../shared/models/assignment.model';
 import { AssignmentsService } from '../services/assignments.service';
 
 @Component({
@@ -32,6 +33,7 @@ import { AssignmentsService } from '../services/assignments.service';
     MatButtonToggleModule,
     MatCardModule,
     MatIconModule,
+    DeadlineChipComponent,
     LoadStateComponent,
     AssignmentFormComponent,
   ],

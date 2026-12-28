@@ -1,27 +1,113 @@
 <main class="page dashboard">
-  <h1>Dashboard</h1>
+  <app-load-state [loading]="!data() && !loadError()" [error]="loadError()" label="Loading dashboard" (retry)="load()">
+    @if (data(); as d) {
+      <h1>Hello, {{ d.name }}</h1>
+      <p class="page-intro">{{ d.today | date: 'EEEE d MMMM y' }}</p>
 
-  <div class="stats" data-testid="stats">
-    <span>XP: coming soon</span>
-    <span>Streak: coming soon</span>
-  </div>
+      <div class="stats" data-testid="stats">
+        <span class="stat"><mat-icon>star</mat-icon> {{ d.rewards.xp_total }} XP · Level {{ d.rewards.level }}</span>
+        <span class="stat">
+          <mat-icon>local_fire_department</mat-icon>
+          @if (d.rewards.current_streak > 0) {
+            {{ d.rewards.current_streak }}-day streak
+          } @else {
+            No streak yet. Finish a session or assignment today to start one.
+          }
+        </span>
+      </div>
 
-  <div class="cards">
-    <mat-card appearance="outlined">
-      <mat-card-content>
-        <h2 class="section-title">Today's classes</h2>
-        <app-load-state [loading]="loading()" [error]="loadError()" (retry)="load()">
-          <app-todays-classes [slots]="classes()" />
-        </app-load-state>
-      </mat-card-content>
-    </mat-card>
-    @for (title of titles; track title) {
-      <mat-card appearance="outlined" data-testid="card">
-        <mat-card-content>
-          <h2 class="section-title">{{ title }}</h2>
-          <p class="muted">Coming soon</p>
-        </mat-card-content>
-      </mat-card>
+      <div class="cards">
+        <mat-card appearance="outlined" data-testid="classes">
+          <mat-card-content>
+            <h2 class="section-title">Today's classes</h2>
+            <app-todays-classes [slots]="d.todays_classes" />
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined" data-testid="sessions">
+          <mat-card-content>
+            <h2 class="section-title">Today's study sessions</h2>
+            <ul class="card-list">
+              @for (session of d.todays_sessions; track session.id) {
+                <li>
+                  <strong>{{ session.subject_name }}</strong>
+                  <span class="muted">{{ session.duration_minutes }} minutes</span>
+                </li>
+              } @empty {
+                <li class="muted">No sessions today. <a routerLink="/planner">Open your study plan</a></li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined" data-testid="assignments">
+          <mat-card-content>
+            <h2 class="section-title">Pending assignments</h2>
+            <ul class="card-list">
+              @for (assignment of d.pending_assignments.slice(0, shown); track assignment.id) {
+                <li>
+                  <strong>{{ assignment.title }}</strong>
+                  <app-deadline-chip [assignment]="assignment" />
+                  <span class="muted">{{ assignment.subject_name }} · Due {{ assignment.due_date | date: 'EEE d MMM' }}</span>
+                </li>
+              } @empty {
+                <li class="muted">No pending assignments. <a routerLink="/assignments">Add one</a></li>
+              }
+            </ul>
+            @if (d.pending_assignments.length > shown) {
+              <a routerLink="/assignments" data-testid="all-assignments">See all {{ d.pending_assignments.length }}</a>
+            }
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined" data-testid="exams">
+          <mat-card-content>
+            <h2 class="section-title">Upcoming exams</h2>
+            <ul class="card-list">
+              @for (exam of d.upcoming_exams; track exam.subject_id) {
+                <li>
+                  <strong>{{ exam.subject_name }}</strong>
+                  <span class="muted">
+                    {{ exam.exam_date | date: 'EEE d MMM y' }} ·
+                    @switch (exam.days_left) {
+                      @case (0) {
+                        today
+                      }
+                      @case (1) {
+                        tomorrow
+                      }
+                      @default {
+                        in {{ exam.days_left }} days
+                      }
+                    }
+                  </span>
+                </li>
+              } @empty {
+                <li class="muted">No upcoming exams. <a routerLink="/subjects">Set exam dates</a></li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined" data-testid="attendance">
+          <mat-card-content>
+            <h2 class="section-title">Attendance</h2>
+            <ul class="card-list attendance">
+              @for (summary of d.attendance; track summary.subject_id) {
+                <li>
+                  <strong>{{ summary.subject_name }}</strong>
+                  <app-attendance-status [summary]="summary" />
+                </li>
+              } @empty {
+                <li class="muted">No subjects yet. <a routerLink="/subjects">Add your first subject</a></li>
+              }
+            </ul>
+            @if (nothingLogged()) {
+              <a routerLink="/attendance">Log your first class</a>
+            }
+          </mat-card-content>
+        </mat-card>
+      </div>
     }
-  </div>
+  </app-load-state>
 </main>

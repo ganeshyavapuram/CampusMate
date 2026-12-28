@@ -1,25 +1,44 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 
+import { AttendanceStatusComponent } from '../../../shared/components/attendance-status/attendance-status.component';
+import { DeadlineChipComponent } from '../../../shared/components/deadline-chip/deadline-chip.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
-import { ClassSlot } from '../../../shared/models/timetable.model';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { TodaysClassesComponent } from '../components/todays-classes.component';
+import { Dashboard } from '../models/dashboard.model';
 import { DashboardService } from '../services/dashboard.service';
 
+/** The student's day at a glance (US-008). */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [MatCardModule, LoadStateComponent, TodaysClassesComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatCardModule,
+    MatIconModule,
+    AttendanceStatusComponent,
+    DeadlineChipComponent,
+    LoadStateComponent,
+    TodaysClassesComponent,
+  ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.css',
 })
 export class DashboardPage implements OnInit {
   private readonly dashboard = inject(DashboardService);
 
-  protected readonly titles = ["Today's study sessions", 'Pending assignments', 'Upcoming exams', 'Attendance'];
-  protected readonly classes = signal<ClassSlot[]>([]);
-  protected readonly loading = signal(true);
+  /** Pending assignments listed before "See all". */
+  protected readonly shown = 5;
+  protected readonly data = signal<Dashboard | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly nothingLogged = computed(() => {
+    const attendance = this.data()?.attendance ?? [];
+    return attendance.length > 0 && attendance.every((summary) => summary.status === 'none');
+  });
 
   ngOnInit(): void {
     this.load();
@@ -27,15 +46,10 @@ export class DashboardPage implements OnInit {
 
   protected load(): void {
     this.loadError.set(null);
-    this.dashboard.todaysClasses().subscribe({
-      next: (classes) => {
-        this.classes.set(classes);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loadError.set(apiErrorMessage(error, "Couldn't load today's classes. Please try again."));
-        this.loading.set(false);
-      },
+    this.dashboard.get().subscribe({
+      next: (data) => this.data.set(data),
+      error: (error) =>
+        this.loadError.set(apiErrorMessage(error, "Couldn't load your dashboard. Please try again.")),
     });
   }
 }

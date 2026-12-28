@@ -43,11 +43,8 @@
               <div class="row-main">
                 <div class="row-title">
                   <span data-testid="title">{{ assignment.title }}</span>
-                  @if (assignment.is_overdue) {
-                    <span class="chip chip-bad" data-testid="overdue">Overdue</span>
-                  } @else if (assignment.is_due_soon) {
-                    <span class="chip chip-warn" data-testid="due-soon">Due soon</span>
-                  } @else {
+                  <app-deadline-chip [assignment]="assignment" />
+                  @if (!assignment.is_overdue && !assignment.is_due_soon) {
                     <span class="chip" [class.chip-good]="assignment.status === 'completed'" data-testid="status">
                       {{ assignment.status === 'completed' ? 'Completed' : 'Pending' }}
                     </span>

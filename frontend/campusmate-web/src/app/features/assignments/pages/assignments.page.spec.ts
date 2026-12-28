@@ -1,6 +1,6 @@
 import { Subject } from '../../../shared/models/subject.model';
 import { PageHarness } from '../../../shared/testing/page-harness';
-import { Assignment } from '../models/assignment.model';
+import { Assignment } from '../../../shared/models/assignment.model';
 import { AssignmentsPage } from './assignments.page';
 
 const pending: Assignment = {
