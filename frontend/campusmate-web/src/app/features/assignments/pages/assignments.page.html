@@ -39,7 +39,7 @@
       @if (shown().length > 0) {
         <ul class="row-list">
           @for (assignment of shown(); track assignment.id) {
-            <li
+            <li animate.enter="row-enter" animate.leave="row-leave"
               class="row"
               [id]="assignment.id"
               [class.highlighted]="assignment.id === linked()"

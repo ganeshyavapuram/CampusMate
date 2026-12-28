@@ -46,9 +46,32 @@ describe('ShellComponent', () => {
     const labels = [...element.querySelectorAll('.main-nav a')].map((a) => a.textContent?.trim());
     expect(labels).toEqual(expect.arrayContaining(['Dashboard', 'Subjects', 'Assignments', 'Attendance']));
 
-    element.querySelector<HTMLButtonElement>('.menu-btn')!.click();
-    fixture.detectChanges();
-    const items = [...document.querySelectorAll('a[mat-menu-item] span span')].map((a) => a.textContent?.trim());
+    const items = [...element.querySelectorAll('.toolbar-menu .label')].map((a) => a.textContent?.trim());
     expect(items).toEqual(labels);
+  });
+
+  it('expands the toolbar, and closes it with the button, Escape, the page behind it or a link', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const button = element.querySelector<HTMLButtonElement>('.menu-btn')!;
+    const menu = element.querySelector<HTMLElement>('.toolbar-menu')!;
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const act = (action: () => void) => {
+      action();
+      fixture.detectChanges();
+    };
+    expect(menu.hidden).toBe(true);
+    const ways = [
+      () => button.click(),
+      () => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      () => element.querySelector<HTMLElement>('.backdrop')!.click(),
+      () => menu.querySelector('a')!.click(),
+    ];
+    for (const close of ways) {
+      act(() => button.click());
+      expect(menu.hidden).toBe(false);
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      act(close);
+      expect(menu.hidden).toBe(true);
+    }
   });
 });

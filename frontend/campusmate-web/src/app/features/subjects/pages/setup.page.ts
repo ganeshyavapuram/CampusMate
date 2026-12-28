@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,7 @@ import { UserService } from '../../../core/user/user.service';
 import { SubjectsService } from '../../../shared/services/subjects.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { localToday } from '../../../shared/utils/dates';
+import { play } from '../../../shared/utils/motion';
 import { notInPast, requiredText, studyHours } from '../../../shared/utils/validators';
 
 const NAME_MAX = 100;
@@ -74,6 +75,21 @@ export class SetupPage {
     this.form.valueChanges.pipe(map(() => this.rows.getRawValue().some((row) => row.name.trim() !== ''))),
     { initialValue: false },
   );
+
+  private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
+
+  constructor() {
+    // The first thing a new student sees: the two questions arrive one after the other.
+    afterNextRender(() => {
+      [...this.page().nativeElement.querySelectorAll('h1, .page-intro, mat-card')].forEach((part, i) => {
+        void play(
+          part,
+          { opacity: [0, 1], transform: ['translateY(24px)', 'none'] },
+          { duration: 0.3, delay: i * 0.08 },
+        );
+      });
+    });
+  }
 
   protected addRow(): void {
     this.rows.push(subjectRow());

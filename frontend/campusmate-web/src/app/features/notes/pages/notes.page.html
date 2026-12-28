@@ -38,7 +38,7 @@
         @if (notes().length > 0) {
           <ul class="row-list">
             @for (note of notes(); track note.id) {
-              <li class="row" data-testid="note">
+              <li class="row" animate.enter="row-enter" animate.leave="row-leave" data-testid="note">
                 <div class="row-main">
                   <div class="row-title"><a [routerLink]="note.id" data-testid="note-link">{{ note.title }}</a></div>
                   <div class="muted">{{ note.subject_name }} · Uploaded {{ note.uploaded_at | date: 'd MMM y' }}</div>

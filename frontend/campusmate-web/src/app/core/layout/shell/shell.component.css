@@ -1,9 +1,13 @@
 .shell-toolbar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--mat-sys-surface);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+mat-toolbar {
+  background: transparent;
 }
 
 .app-name {
@@ -23,22 +27,70 @@
   --mat-button-text-label-text-color: var(--mat-sys-on-secondary-container);
 }
 
-.menu-btn {
-  display: none;
-}
-
 .spacer {
   flex: 1 1 auto;
 }
 
+.menu-btn {
+  display: none;
+}
+
+/* The toolbar grows downwards over the page and shows every link. */
+.toolbar-menu {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.25rem;
+  max-height: calc(100dvh - 64px);
+  padding: 0.75rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.toolbar-menu[hidden] {
+  display: none;
+}
+
+.toolbar-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  border-radius: var(--cm-radius);
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.toolbar-menu a:hover:not(.active) {
+  background: var(--mat-sys-surface-container);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
 /* When the links don't fit in one line, they move into the menu button. */
-@media (max-width: 1199px) {
+@media (max-width: 1399px) {
   .main-nav {
     display: none;
   }
 
   .menu-btn {
     display: inline-block;
+  }
+}
+
+@media (min-width: 1400px) {
+  .toolbar-menu,
+  .backdrop {
+    display: none;
   }
 }
 

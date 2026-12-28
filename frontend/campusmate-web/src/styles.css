@@ -194,3 +194,54 @@
     padding: 0;
   }
 }
+
+/* Motion: short, and off when the device asks for less of it */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    animation: rise 220ms ease-out;
+  }
+
+  .row-enter {
+    animation: rise 220ms ease-out;
+  }
+
+  .row-leave {
+    animation: leave 180ms ease-in forwards;
+  }
+
+  .mdc-button,
+  .mdc-icon-button {
+    transition: transform 120ms ease-out;
+  }
+
+  .mdc-button:active,
+  .mdc-icon-button:active {
+    transform: scale(0.96);
+  }
+}
+
+/* Also stops what the component library moves by itself. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
