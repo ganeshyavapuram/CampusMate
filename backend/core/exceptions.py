@@ -20,3 +20,12 @@ class ConflictError(AppError):
 
 class RuleViolationError(AppError):
     """Well-formed input that breaks a business rule, such as an exam date in the past. Becomes 422."""
+
+
+class AIUnavailableError(AppError):
+    """The AI service failed, timed out or answered with something unusable. Becomes 503 (US-016)."""
+
+    def __init__(
+        self, message: str = "The AI service is unavailable right now. Nothing was changed. Please try again later."
+    ) -> None:
+        super().__init__(message)

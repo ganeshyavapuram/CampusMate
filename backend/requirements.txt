@@ -10,6 +10,8 @@ firebase-admin==7.8.0
 # PostgreSQL driver for the deployed database and the CI Postgres run (ADR-006)
 psycopg[binary]==3.3.10
 
+# Calls to the AI models (utils/ai_client.py); the API tests use it too
+httpx==0.28.1
+
 # Tests
 pytest==9.1.1
-httpx==0.28.1
