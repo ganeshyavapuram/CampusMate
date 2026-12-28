@@ -42,3 +42,28 @@ alembic upgrade head
 ```
 
 Commit the new file in `migrations/versions/` (ADR-017).
+
+## Deploy (DEP-01)
+
+The database runs on Neon and the API on Render, both free (ADR-006, ADR-016). Keep every secret in Render's settings, never in Git (ADR-027).
+
+1. Create a PostgreSQL database on Neon and copy its connection string (`postgresql://…?sslmode=require`).
+2. Create its tables from your computer:
+
+   ```bash
+   DATABASE_URL="<connection string>" alembic upgrade head
+   ```
+
+3. On Render, create a web service from this repository:
+
+   | Setting | Value |
+   |---|---|
+   | Root directory | `backend` |
+   | Build command | `pip install -r requirements.txt` |
+   | Start command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+   | Health check path | `/api/v1/health` |
+
+4. Set these environment variables on Render: `DATABASE_URL`, `OPENROUTER_API_KEY`, `AI_MODEL`, `AI_FALLBACK_MODELS`, `CORS_ORIGINS` (for example `["https://campusmate-f6440.web.app"]`), and `UPLOAD_DIR` with an empty value, because Render wipes its disk (ADR-014). A Firebase service account isn't needed to check sign-ins.
+5. Deploy the front end: see [its README](../frontend/campusmate-web/README.md#deploy-dep-01).
+
+Run step 2 again before deploying a version with a new migration. The free service sleeps when idle, so open the site a minute before a demo.

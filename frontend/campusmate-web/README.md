@@ -46,6 +46,22 @@ npx ng build
 
 The output goes to `dist/campusmate-web/`.
 
+## Deploy (DEP-01)
+
+Deploy the back end first (see [backend/README.md](../../backend/README.md#deploy-dep-01)).
+
+1. In `src/environments/environment.ts`, set `apiBaseUrl` to the deployed API, for example `https://<your-service>.onrender.com/api/v1`.
+2. Build and publish to Firebase Hosting; `firebase.json` holds the hosting settings:
+
+   ```bash
+   npx ng build
+   npx firebase-tools login
+   npx firebase-tools deploy --only hosting --project campusmate-f6440
+   ```
+
+3. In the Firebase console, check that the site's address is in Authentication → Settings → Authorized domains, and add it to `CORS_ORIGINS` on the back end.
+4. Open the live site, sign in, add a subject and load the dashboard.
+
 ## Folder layout
 
 ```
