@@ -1,10 +1,11 @@
-"""GAME-01: XP awards against the database (US-034, ADR-021)."""
+"""GAME-01 and GAME-02: XP, streaks and badges against the database (US-034 to US-036, ADR-021)."""
+from datetime import date, timedelta
 import pytest
 from sqlalchemy import select
 
 from api.gamification.gamification_rules import XP_ASSIGNMENT, XP_SESSION
-from api.gamification.gamification_service import award_xp
-from db.models import GamificationRecord, User, XpEvent
+from api.gamification.gamification_service import award_xp, record_activity
+from db.models import GamificationRecord, User, UserBadge, XpEvent
 
 
 @pytest.fixture()
@@ -58,3 +59,35 @@ def test_undoing_the_action_undoes_the_award(db_session, student):
     db_session.rollback()
     assert record(db_session, student).xp_total == 0
     assert db_session.scalars(select(XpEvent)).all() == []
+
+
+# --- GAME-02 --------------------------------------------------------------------------------
+
+DAY_1 = date(2026, 10, 19)
+
+
+def test_the_streak_counts_days_not_activities(db_session, student):
+    assert record_activity(db_session, student.id, DAY_1) == 1
+    assert record_activity(db_session, student.id, DAY_1 + timedelta(days=1)) == 2
+    assert record_activity(db_session, student.id, DAY_1 + timedelta(days=1)) == 2
+
+
+def test_skipping_a_day_starts_again_at_1(db_session, student):
+    record_activity(db_session, student.id, DAY_1)
+    record_activity(db_session, student.id, DAY_1 + timedelta(days=1))
+    assert record_activity(db_session, student.id, DAY_1 + timedelta(days=3)) == 1
+
+
+def test_seven_days_in_a_row_earn_the_badge_exactly_once(db_session, student):
+    def badges():
+        return [b.badge_code for b in db_session.scalars(select(UserBadge))]
+
+    for day in range(6):
+        record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
+    assert badges() == []
+    for day in (6, 7):
+        record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
+    for day in range(20, 28):  # a second seven-day streak later
+        record_activity(db_session, student.id, DAY_1 + timedelta(days=day))
+    db_session.commit()
+    assert badges() == ["7_DAY_STREAK"]

@@ -1,9 +1,12 @@
 """Reward business logic. These functions never commit, so a reward is saved or undone together with
 the action that earned it (GAME-03)."""
-from sqlalchemy import update
+from datetime import date
+
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from db.models import GamificationRecord, XpEvent
+from api.gamification.gamification_rules import SEVEN_DAY_STREAK, STREAK_BADGE_DAYS, next_streak
+from db.models import GamificationRecord, UserBadge, XpEvent
 from db.upsert import insert_if_new
 
 
@@ -21,3 +24,22 @@ def award_xp(db: Session, user_id: str, source_type: str, source_id: str, points
         .values(xp_total=GamificationRecord.xp_total + points)
     )
     return points
+
+
+def get_record(db: Session, user_id: str) -> GamificationRecord:
+    return db.scalar(select(GamificationRecord).where(GamificationRecord.user_id == user_id))
+
+
+def record_activity(db: Session, user_id: str, today: date) -> int:
+    """Counts today towards the streak and returns the new streak.
+
+    Call it only when an assignment or study session is completed (US-035). `today` is the
+    student's own day (ADR-020).
+    """
+    record = get_record(db, user_id)
+    record.current_streak = next_streak(record.current_streak, record.last_activity_date, today)
+    record.last_activity_date = today
+    if record.current_streak >= STREAK_BADGE_DAYS:
+        insert_if_new(db, UserBadge, user_id=user_id, badge_code=SEVEN_DAY_STREAK)
+    db.flush()
+    return record.current_streak
