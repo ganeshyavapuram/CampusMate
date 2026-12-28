@@ -8,6 +8,7 @@ import { AttendanceStatusComponent } from '../../../shared/components/attendance
 import { DeadlineChipComponent } from '../../../shared/components/deadline-chip/deadline-chip.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { DailySuggestionComponent } from '../components/daily-suggestion.component';
 import { TodaysClassesComponent } from '../components/todays-classes.component';
 import { UnmarkedSessionsComponent } from '../components/unmarked-sessions.component';
 import { Dashboard } from '../models/dashboard.model';
@@ -22,6 +23,7 @@ import { DashboardService } from '../services/dashboard.service';
     MatCardModule,
     MatIconModule,
     AttendanceStatusComponent,
+    DailySuggestionComponent,
     DeadlineChipComponent,
     LoadStateComponent,
     TodaysClassesComponent,

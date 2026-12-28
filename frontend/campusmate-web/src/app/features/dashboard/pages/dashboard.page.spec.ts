@@ -41,6 +41,7 @@ describe('DashboardPage', () => {
   function render(data: Partial<Dashboard>, unmarked: StudySession[] = []): PageHarness<DashboardPage> {
     const page = new PageHarness(DashboardPage);
     page.reply('GET', '/dashboard', { ...empty, ...data });
+    page.reply('GET', '/dashboard/suggestion', { text: null });
     page.reply('GET', '/planner/unmarked', unmarked);
     return page;
   }

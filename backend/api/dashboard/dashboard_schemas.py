@@ -40,3 +40,7 @@ class DashboardOut(BaseModel):
     upcoming_exams: list[UpcomingExam]
     attendance: list[SubjectSummary]
     rewards: RewardsBrief
+
+
+class SuggestionOut(BaseModel):
+    text: str | None  # None when the student has no subjects yet
