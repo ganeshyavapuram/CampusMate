@@ -67,9 +67,23 @@ $body-font: 'Figtree';
 
   @include mat.button-overrides(
     (
+      // At least 44 px, so every button is easy to tap (US-044).
+      filled-container-height: 44px,
+      outlined-container-height: 44px,
+      text-container-height: 44px,
       filled-label-text-weight: 700,
       outlined-label-text-weight: 700,
       text-label-text-weight: 700,
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: 44px,
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      height: 44px,
     )
   );
   @include mat.card-overrides(
