@@ -101,4 +101,50 @@ describe('NotesPage', () => {
   it('points a student without subjects to the Subjects page', () => {
     expect(render([], []).text('no-subjects')).toContain('Add your first subject');
   });
+
+  describe('library', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('searches once the student stops typing', () => {
+      const page = render([note]);
+      page.type('search', 'jo');
+      vi.advanceTimersByTime(200);
+      page.type('search', ' join ');
+      vi.advanceTimersByTime(299);
+      page.expectNoRequests();
+      vi.advanceTimersByTime(1);
+      page.reply('GET', '/notes?q=join', []);
+      expect(page.text('empty')).toBe('No notes match');
+    });
+
+    it('filters by subject', () => {
+      const page = render([note]);
+      page.get('subject-filter').querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+      page.fixture.detectChanges();
+      document.querySelectorAll<HTMLElement>('mat-option')[1].click();
+      page.reply('GET', '/notes?subject_id=s1', [note]);
+      expect(page.all('note').length).toBe(1);
+    });
+
+    it('deletes only after confirming', () => {
+      const page = render([note]);
+      page.dialogResult = false;
+      page.click('delete');
+      page.expectNoRequests();
+      page.dialogResult = true;
+      page.click('delete');
+      page.reply('DELETE', '/notes/n1', null, 204);
+      page.reply('GET', '/notes', []);
+      expect(page.text('empty')).toBe('No notes yet');
+    });
+
+    it('shows the new title after a rename', () => {
+      const page = render([note]);
+      page.dialogResult = note;
+      page.click('rename');
+      page.reply('GET', '/notes', [{ ...note, title: 'SQL joins' }]);
+      expect(page.text('note')).toContain('SQL joins');
+    });
+  });
 });

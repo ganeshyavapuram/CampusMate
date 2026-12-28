@@ -2,7 +2,15 @@
   <a routerLink="/notes">← All notes</a>
   <app-load-state [loading]="!note() && !loadError()" [error]="loadError()" label="Loading note" (retry)="load()">
     @if (note(); as n) {
-      <h1 data-testid="title">{{ n.title }}</h1>
+      <div class="note-head">
+        <h1 data-testid="title">{{ n.title }}</h1>
+        <button mat-icon-button type="button" aria-label="Rename note" (click)="rename(n)" data-testid="rename">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button mat-icon-button type="button" aria-label="Delete note" (click)="delete(n)" data-testid="delete">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
       <p class="page-intro">{{ n.subject_name }} · Uploaded {{ n.uploaded_at | date: 'd MMM y' }}</p>
 
       <mat-card appearance="outlined" class="form-card">
@@ -23,8 +31,13 @@
             }
             @if (summaryError()) {
               <p class="form-error" role="alert" data-testid="summary-error">{{ summaryError() }}</p>
-              <button mat-stroked-button type="button" (click)="summarize()" data-testid="retry-summary">Retry</button>
-            } @else if (!n.summary) {
+              <button mat-stroked-button type="button" (click)="retrySummary()" data-testid="retry-summary">Retry</button>
+            } @else if (n.summary) {
+              <button mat-button type="button" (click)="regenerateSummary()" data-testid="regenerate-summary">
+                <mat-icon>refresh</mat-icon>
+                Regenerate summary
+              </button>
+            } @else {
               <p class="muted">There is no summary yet.</p>
               <button mat-flat-button type="button" (click)="summarize()" data-testid="generate-summary">
                 Generate summary
@@ -38,7 +51,20 @@
         <mat-card-content>
           <h2 class="section-title">Quiz</h2>
           <p class="muted">Eight questions about this note. You see the answers after you submit.</p>
-          <a mat-flat-button [routerLink]="['/notes', n.id, 'quiz']" data-testid="take-quiz">Take the quiz</a>
+          @if (makingQuiz()) {
+            <app-ai-progress label="Writing a new quiz…" />
+          } @else {
+            <a mat-flat-button [routerLink]="['/notes', n.id, 'quiz']" data-testid="take-quiz">Take the quiz</a>
+            <button mat-button type="button" (click)="regenerateQuiz()" data-testid="regenerate-quiz">
+              <mat-icon>refresh</mat-icon>
+              Regenerate quiz
+            </button>
+            @if (quizError()) {
+              <p class="form-error" role="alert" data-testid="quiz-error">{{ quizError() }}</p>
+            }
+          }
+          <h3>Past scores</h3>
+          <app-quiz-scores [noteId]="n.id" />
         </mat-card-content>
       </mat-card>
     }

@@ -20,6 +20,21 @@
 
       <section aria-labelledby="your-notes">
         <h2 id="your-notes" class="section-title">Your notes</h2>
+        <div class="form-fields" role="search">
+          <mat-form-field appearance="outline" class="wide">
+            <mat-label>Search titles</mat-label>
+            <input matInput type="search" [formControl]="search" data-testid="search" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Subject</mat-label>
+            <mat-select [formControl]="subjectFilter" data-testid="subject-filter">
+              <mat-option value="">All subjects</mat-option>
+              @for (subject of subjects(); track subject.id) {
+                <mat-option [value]="subject.id">{{ subject.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
         @if (notes().length > 0) {
           <ul class="row-list">
             @for (note of notes(); track note.id) {
@@ -28,11 +43,31 @@
                   <div class="row-title"><a [routerLink]="note.id" data-testid="note-link">{{ note.title }}</a></div>
                   <div class="muted">{{ note.subject_name }} · Uploaded {{ note.uploaded_at | date: 'd MMM y' }}</div>
                 </div>
+                <div class="row-actions">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Rename ' + note.title"
+                    (click)="rename(note)"
+                    data-testid="rename"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Delete ' + note.title"
+                    (click)="delete(note)"
+                    data-testid="delete"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
               </li>
             }
           </ul>
         } @else {
-          <p class="state" data-testid="empty">No notes yet</p>
+          <p class="state" data-testid="empty">{{ filtered() ? 'No notes match' : 'No notes yet' }}</p>
         }
       </section>
     }

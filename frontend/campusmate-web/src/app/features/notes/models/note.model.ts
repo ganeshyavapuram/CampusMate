@@ -31,3 +31,9 @@ export interface QuizResult extends QuizAttempt {
   correct_answers: number[];
   new_badges: string[];
 }
+
+export interface QuizHistory {
+  /** Newest first. */
+  attempts: QuizAttempt[];
+  best: QuizAttempt | null;
+}
