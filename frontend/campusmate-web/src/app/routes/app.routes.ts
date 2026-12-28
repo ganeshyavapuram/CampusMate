@@ -19,6 +19,10 @@ export const routes: Routes = [
         path: 'subjects',
         loadChildren: () => import('../features/subjects/subjects.routes').then((m) => m.SUBJECTS_ROUTES),
       },
+      {
+        path: 'assignments',
+        loadChildren: () => import('../features/assignments/assignments.routes').then((m) => m.ASSIGNMENTS_ROUTES),
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },

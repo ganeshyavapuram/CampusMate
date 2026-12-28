@@ -1,0 +1,30 @@
+<main class="page">
+  <h1>Assignments</h1>
+  <p class="page-intro">Everything you have to hand in, with the nearest due date first.</p>
+
+  <section aria-labelledby="your-assignments">
+    <h2 id="your-assignments" class="section-title">Your assignments</h2>
+
+    <app-load-state [loading]="loading()" [error]="loadError()" label="Loading assignments" (retry)="load()">
+      <ul class="row-list" [hidden]="assignments().length === 0">
+        @for (assignment of assignments(); track assignment.id) {
+          <li class="row" data-testid="assignment">
+            <div class="row-main">
+              <div class="row-title">
+                <span data-testid="title">{{ assignment.title }}</span>
+                <span class="chip" data-testid="status">{{ assignment.status === 'completed' ? 'Completed' : 'Pending' }}</span>
+              </div>
+              <div class="muted">{{ assignment.subject_name }} · Due {{ assignment.due_date | date: 'EEE d MMM y' }}</div>
+              @if (assignment.description) {
+                <div class="muted">{{ assignment.description }}</div>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (assignments().length === 0) {
+        <p class="state" data-testid="empty">No assignments yet</p>
+      }
+    </app-load-state>
+  </section>
+</main>
