@@ -1,0 +1,5 @@
+import { Routes } from '@angular/router';
+
+export const SUBJECTS_ROUTES: Routes = [
+  { path: '', loadComponent: () => import('./pages/subjects.page').then((m) => m.SubjectsPage) },
+];
