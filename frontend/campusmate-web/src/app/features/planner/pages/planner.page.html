@@ -39,6 +39,7 @@
                         <strong>{{ session.subject_name }}</strong>
                         <span class="muted">{{ session.duration_minutes }} min</span>
                         <app-session-status [session]="session" />
+                        <app-session-actions [session]="session" [afterChange]="reloadSessions" />
                       </li>
                     }
                   </ul>

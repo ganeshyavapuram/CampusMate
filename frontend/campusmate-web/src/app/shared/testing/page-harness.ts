@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 
@@ -13,6 +13,12 @@ import { environment } from '../../../environments/environment';
 export class PageHarness<T> {
   /** Every snack bar message shown so far. */
   readonly messages: string[] = [];
+  /** Fires the button of the last snack bar. */
+  readonly snackBarAction = new Subject<void>();
+  private readonly recordMessage = (message: string) => {
+    this.messages.push(message);
+    return { onAction: () => this.snackBarAction };
+  };
   /** The data of every dialog opened so far. */
   readonly dialogs: unknown[] = [];
   /** What the next dialogs close with: true confirms. */
@@ -27,7 +33,7 @@ export class PageHarness<T> {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: MatSnackBar, useValue: { open: (message: string) => this.messages.push(message) } },
+        { provide: MatSnackBar, useValue: { open: this.recordMessage } },
         {
           provide: MatDialog,
           useValue: {

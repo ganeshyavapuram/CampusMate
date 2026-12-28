@@ -1,5 +1,6 @@
 import { StudySession } from '../../../shared/models/study-session.model';
 import { PageHarness } from '../../../shared/testing/page-harness';
+import { localToday } from '../../../shared/utils/dates';
 import { PlannerPage } from './planner.page';
 
 const dbms = { id: 's1', name: 'DBMS', is_weak_subject: true, exam_date: '2099-01-15' };
@@ -60,5 +61,50 @@ describe('PlannerPage', () => {
 
   it('points a student without subjects to the Subjects page', () => {
     expect(render([], []).text('no-subjects')).toContain('Add your first subject');
+  });
+
+  describe('marking sessions', () => {
+    const today = { ...session, scheduled_date: localToday() };
+    const missed = { ...today, status: 'missed' as const };
+
+    it('offers the buttons only for planned sessions whose day has come', () => {
+      const page = render([today, { ...today, id: 'p8', scheduled_date: '2099-01-01' }, tomorrow]);
+      expect(page.all('mark-completed').length).toBe(1);
+      expect(page.all('mark-missed').length).toBe(1);
+    });
+
+    it('marks a session completed and says what it earned', () => {
+      const page = render([today]);
+      page.click('mark-completed');
+      expect(page.get<HTMLButtonElement>('mark-completed').disabled).toBe(true);
+      page.reply('POST', '/planner/sessions/p1/complete', { ...today, reward: { xp_awarded: 10, new_badges: [] } });
+      page.reply('GET', '/planner/sessions', [{ ...today, status: 'completed' }]);
+      expect(page.messages).toEqual(['DBMS session completed. +10 XP.']);
+      expect(page.text('session-status')).toBe('Done');
+    });
+
+    it('marks a session missed and shows the new plan', () => {
+      const page = render([today]);
+      page.click('mark-missed');
+      expect(page.text('mark-missed')).toBe('Re-planning…');
+      page.reply('POST', '/planner/sessions/p1/missed', { session: missed, replanned: true, message: null });
+      page.reply('GET', '/planner/sessions', [missed, { ...session, id: 'p9', scheduled_date: '2099-01-01' }]);
+      expect(page.messages).toEqual(['Marked missed. Your plan has been updated.']);
+      expect(page.all('session').length).toBe(2);
+    });
+
+    it('can try the re-plan again after it fails, although the session is already missed', () => {
+      const page = render([today]);
+      page.click('mark-missed');
+      page.reply('POST', '/planner/sessions/p1/missed', { session: missed, replanned: false, message: 'AI is busy.' });
+      page.reply('GET', '/planner/sessions', [missed]);
+      expect(page.messages).toEqual(['AI is busy.']);
+      expect(page.text('session-status')).toBe('Missed');
+
+      page.snackBarAction.next();
+      page.reply('POST', '/planner/sessions/p1/missed', { session: missed, replanned: true, message: null });
+      page.reply('GET', '/planner/sessions', [missed]);
+      expect(page.messages.at(-1)).toBe('Marked missed. Your plan has been updated.');
+    });
   });
 });

@@ -8,6 +8,7 @@ import { forkJoin, switchMap } from 'rxjs';
 import { UserService } from '../../../core/user/user.service';
 import { AiProgressComponent } from '../../../shared/components/ai-progress/ai-progress.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
+import { SessionActionsComponent } from '../../../shared/components/session-actions/session-actions.component';
 import { SessionStatusComponent } from '../../../shared/components/session-status/session-status.component';
 import { StudySession } from '../../../shared/models/study-session.model';
 import { Subject } from '../../../shared/models/subject.model';
@@ -26,6 +27,7 @@ import { PlannerService } from '../services/planner.service';
     AiProgressComponent,
     LoadStateComponent,
     PlanFormComponent,
+    SessionActionsComponent,
     SessionStatusComponent,
   ],
   templateUrl: './planner.page.html',
@@ -76,6 +78,13 @@ export class PlannerPage implements OnInit {
       },
     });
   }
+
+  protected readonly reloadSessions = (): void => {
+    this.sessionsService.list().subscribe({
+      next: (sessions) => this.sessions.set(sessions),
+      error: () => this.load(), // shows the problem, with "Try again"
+    });
+  };
 
   protected submit(request: PlanRequest): void {
     this.busy.set(true);
