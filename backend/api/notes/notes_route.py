@@ -31,3 +31,11 @@ def upload_note(
 @notes_router.get("/{note_id}", response_model=NoteDetail)
 def get_note(note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> NoteDetail:
     return notes_controller.get_note(db, user, note_id)
+
+
+@notes_router.post("/{note_id}/summary", response_model=NoteDetail)
+def create_summary(
+    note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> NoteDetail:
+    """Returns the note with its summary, asking the AI only if none is saved. 503 if the AI is unavailable."""
+    return notes_controller.create_summary(db, user, note_id)

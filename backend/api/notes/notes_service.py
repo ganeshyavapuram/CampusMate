@@ -4,9 +4,11 @@ from pathlib import PurePath
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from api.notes.notes_prompts import is_too_long, summary_prompt
 from api.notes.notes_schemas import NoteDetail, NoteOut
 from db.models import Note, Subject, User
 from db.ownership import get_owned_child, get_owned_subject
+from utils.ai_quota import ask_ai_for
 from utils.dates import utc_now
 from utils.file_storage import delete_files, save_file
 from utils.file_validation import check_note_file
@@ -50,6 +52,23 @@ def upload_note(db: Session, user: User, subject_id: str, filename: str, content
     return _to_detail(db, note)
 
 
+def create_summary(db: Session, user: User, note_id: str) -> NoteDetail:
+    """The saved summary, or a new one if there is none yet (US-017)."""
+    note = find_note(db, user, note_id)
+    if note.ai_summary is None:
+        note = _generate_summary(db, user, note)
+    return _to_detail(db, note)
+
+
+def _generate_summary(db: Session, user: User, note: Note) -> Note:
+    note_id = note.id
+    summary = ask_ai_for(db, user, summary_prompt(note.extracted_text or ""))
+    note = find_note(db, user, note_id)  # it may have been deleted while the AI was answering
+    note.ai_summary = summary.replace("\x00", "")
+    db.commit()
+    return note
+
+
 def find_note(db: Session, user: User, note_id: str) -> Note:
     return get_owned_child(db, user, Note, note_id, "Note")
 
@@ -67,4 +86,5 @@ def _to_detail(db: Session, note: Note) -> NoteDetail:
         title=note.title,
         uploaded_at=note.uploaded_at,
         summary=note.ai_summary,
+        is_shortened=is_too_long(note.extracted_text or ""),
     )

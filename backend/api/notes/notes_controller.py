@@ -21,3 +21,7 @@ def upload_note(db: Session, user: User, subject_id: str, file: UploadFile) -> N
     # One byte over the limit is enough to know the file is too large.
     content = file.file.read(MAX_BYTES + 1)
     return http_errors.run(lambda: notes_service.upload_note(db, user, subject_id, file.filename or "", content))
+
+
+def create_summary(db: Session, user: User, note_id: str) -> NoteDetail:
+    return http_errors.run(lambda: notes_service.create_summary(db, user, note_id))

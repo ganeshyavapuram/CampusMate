@@ -16,3 +16,4 @@ class NoteOut(BaseModel):
 
 class NoteDetail(NoteOut):
     summary: str | None
+    is_shortened: bool  # the AI only reads the first part of a long note
