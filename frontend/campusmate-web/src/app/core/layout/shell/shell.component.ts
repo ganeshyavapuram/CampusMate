@@ -34,6 +34,7 @@ export class ShellComponent {
     { path: '/timetable', label: 'Timetable', icon: 'calendar_view_week' },
     { path: '/assignments', label: 'Assignments', icon: 'assignment' },
     { path: '/attendance', label: 'Attendance', icon: 'how_to_reg' },
+    { path: '/planner', label: 'Planner', icon: 'event_note' },
   ];
 
   async logout(): Promise<void> {

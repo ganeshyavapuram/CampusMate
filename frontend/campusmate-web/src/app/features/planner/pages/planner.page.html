@@ -1,0 +1,24 @@
+<main class="page planner">
+  <h1>Study planner</h1>
+  <p class="page-intro">Choose your subjects and hours, and get a study timetable up to your last exam.</p>
+
+  <app-load-state [loading]="loading()" [error]="loadError()" label="Loading planner" (retry)="load()">
+    @if (subjects().length === 0) {
+      <p class="state" data-testid="no-subjects">
+        <span>A plan is made from your subjects. <a routerLink="/subjects">Add your first subject</a> to get started.</span>
+      </p>
+    } @else {
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-content>
+          <app-plan-form
+            [subjects]="subjects()"
+            [savedHours]="savedHours()"
+            [busy]="busy()"
+            submitLabel="Save study hours"
+            (requested)="submit($event)"
+          />
+        </mat-card-content>
+      </mat-card>
+    }
+  </app-load-state>
+</main>
