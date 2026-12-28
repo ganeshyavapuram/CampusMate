@@ -140,3 +140,18 @@
   gap: 0.5rem;
   margin-top: 1rem;
 }
+
+/* Phones: a row's buttons move below its text */
+@media (max-width: 599px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .row-main {
+    flex: 1 1 100%;
+  }
+
+  .row-actions {
+    margin-left: auto;
+  }
+}

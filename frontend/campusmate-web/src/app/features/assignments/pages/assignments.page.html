@@ -22,38 +22,44 @@
   </mat-card>
 
   <section aria-labelledby="your-assignments">
-    <h2 id="your-assignments" class="section-title">Your assignments</h2>
+    <div class="list-head">
+      <h2 id="your-assignments" class="section-title">Your assignments</h2>
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        aria-label="Show"
+        [value]="filter()"
+        (change)="filter.set($event.value)"
+      >
+        <mat-button-toggle value="pending" data-testid="show-pending">Pending</mat-button-toggle>
+        <mat-button-toggle value="completed" data-testid="show-completed">Completed</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
 
-    <app-load-state
-      [loading]="loading()"
-      [error]="loadError()"
-      label="Loading assignments"
-      (retry)="load()"
-    >
-      @if (assignments().length > 0) {
+    <app-load-state [loading]="loading()" [error]="loadError()" label="Loading assignments" (retry)="load()">
+      @if (shown().length > 0) {
         <ul class="row-list">
-          @for (assignment of assignments(); track assignment.id) {
+          @for (assignment of shown(); track assignment.id) {
             <li class="row" data-testid="assignment">
               <div class="row-main">
                 <div class="row-title">
                   <span data-testid="title">{{ assignment.title }}</span>
-                  <span class="chip" data-testid="status">{{
-                    assignment.status === 'completed' ? 'Completed' : 'Pending'
-                  }}</span>
-                  @if (assignment.is_due_soon) {
+                  @if (assignment.is_overdue) {
+                    <span class="chip chip-bad" data-testid="overdue">Overdue</span>
+                  } @else if (assignment.is_due_soon) {
                     <span class="chip chip-warn" data-testid="due-soon">Due soon</span>
+                  } @else {
+                    <span class="chip" [class.chip-good]="assignment.status === 'completed'" data-testid="status">
+                      {{ assignment.status === 'completed' ? 'Completed' : 'Pending' }}
+                    </span>
                   }
                 </div>
-                <div class="muted">
-                  {{ assignment.subject_name }} · Due
-                  {{ assignment.due_date | date: 'EEE d MMM y' }}
-                </div>
+                <div class="muted">{{ assignment.subject_name }} · Due {{ assignment.due_date | date: 'EEE d MMM y' }}</div>
                 @if (assignment.description) {
                   <div class="muted">{{ assignment.description }}</div>
                 }
               </div>
-              @if (assignment.status === 'pending') {
-                <div class="row-actions">
+              <div class="row-actions">
+                @if (assignment.status === 'pending') {
                   <button
                     mat-stroked-button
                     type="button"
@@ -64,13 +70,47 @@
                   >
                     Mark complete
                   </button>
-                </div>
-              }
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Edit ' + assignment.title"
+                    (click)="edit(assignment)"
+                    data-testid="edit"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                } @else {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="busyId() === assignment.id"
+                    [attr.aria-label]="'Reopen ' + assignment.title"
+                    (click)="reopen(assignment)"
+                    data-testid="reopen"
+                  >
+                    Reopen
+                  </button>
+                }
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="busyId() === assignment.id"
+                  [attr.aria-label]="'Delete ' + assignment.title"
+                  (click)="confirmDelete(assignment)"
+                  data-testid="delete"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
             </li>
           }
         </ul>
-      } @else {
+      } @else if (assignments().length === 0) {
         <p class="state" data-testid="empty">No assignments yet</p>
+      } @else {
+        <p class="state" data-testid="empty">
+          {{ filter() === 'pending' ? 'Nothing pending. Well done!' : 'No completed assignments yet' }}
+        </p>
       }
     </app-load-state>
   </section>

@@ -20,6 +20,18 @@ export class AssignmentsService {
     return this.http.post<Assignment>(this.api.url('/assignments'), input);
   }
 
+  update(id: string, input: AssignmentInput): Observable<Assignment> {
+    return this.http.patch<Assignment>(this.url(id), input);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(this.url(id));
+  }
+
+  reopen(id: string): Observable<Assignment> {
+    return this.http.post<Assignment>(this.url(id, '/reopen'), null);
+  }
+
   complete(id: string): Observable<CompletedAssignment> {
     return this.http.post<CompletedAssignment>(this.url(id, '/complete'), null);
   }

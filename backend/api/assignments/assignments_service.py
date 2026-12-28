@@ -11,7 +11,7 @@ from api.assignments.assignments_schemas import (
     AssignmentStatus,
     AssignmentUpdate,
 )
-from api.assignments.assignments_validation import due_date_error, is_due_soon
+from api.assignments.assignments_validation import due_date_error, is_due_soon, is_overdue
 from api.gamification import gamification_service
 from api.gamification.gamification_schemas import CompletionReward
 from core.exceptions import ConflictError, RuleViolationError
@@ -92,6 +92,17 @@ def complete_assignment(
     return AssignmentCompleted(**_out(db, assignment, today_for(user, now)).model_dump(), reward=reward)
 
 
+def reopen_assignment(
+    db: Session, user: User, assignment_id: str, now: datetime | None = None
+) -> AssignmentOut:
+    """Back to pending. The XP stays, and completing it again earns none (ADR-021)."""
+    assignment = _get_assignment(db, user, assignment_id)
+    assignment.status = "pending"
+    assignment.completed_at = None
+    db.commit()
+    return _out(db, assignment, today_for(user, now))
+
+
 def delete_assignment(db: Session, user: User, assignment_id: str) -> None:
     db.delete(_get_assignment(db, user, assignment_id))
     db.commit()
@@ -115,6 +126,7 @@ def _to_out(assignment: Assignment, subject_name: str, today: date) -> Assignmen
         due_date=assignment.due_date,
         status=assignment.status,
         is_due_soon=is_due_soon(assignment.status, assignment.due_date, today),
+        is_overdue=is_overdue(assignment.status, assignment.due_date, today),
         completed_at=assignment.completed_at,
     )
 

@@ -1,29 +1,62 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { LoadStateComponent } from '../../../shared/components/load-state/load-state.component';
 import { Subject } from '../../../shared/models/subject.model';
 import { SubjectsService } from '../../../shared/services/subjects.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { rewardText } from '../../../shared/utils/rewards';
 import { AssignmentFormComponent } from '../components/assignment-form.component';
+import { EditAssignmentData, EditAssignmentDialog } from '../components/edit-assignment.dialog';
 import { Assignment, AssignmentInput } from '../models/assignment.model';
 import { AssignmentsService } from '../services/assignments.service';
 
 @Component({
   selector: 'app-assignments-page',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, LoadStateComponent, AssignmentFormComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatCardModule,
+    MatIconModule,
+    LoadStateComponent,
+    AssignmentFormComponent,
+  ],
   templateUrl: './assignments.page.html',
+  styles: `
+    .list-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .list-head .section-title {
+      margin: 0;
+    }
+  `,
 })
 export class AssignmentsPage implements OnInit {
   private readonly assignmentsService = inject(AssignmentsService);
 
   private readonly subjectsService = inject(SubjectsService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly form = viewChild(AssignmentFormComponent);
 
   protected readonly subjects = signal<Subject[]>([]);
@@ -31,6 +64,8 @@ export class AssignmentsPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly assignments = signal<Assignment[]>([]);
   protected readonly busyId = signal<string | null>(null);
+  protected readonly filter = signal<Assignment['status']>('pending');
+  protected readonly shown = computed(() => this.assignments().filter((a) => a.status === this.filter()));
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
 
@@ -62,20 +97,44 @@ export class AssignmentsPage implements OnInit {
   }
 
   protected complete(assignment: Assignment): void {
-    this.busyId.set(assignment.id);
-    this.assignmentsService.complete(assignment.id).subscribe({
-      next: ({ reward }) => {
-        this.busyId.set(null);
-        this.snackBar.open(`"${assignment.title}" completed. ${rewardText(reward)}`.trim(), undefined, {
-          duration: 4000,
-        });
+    this.change(assignment, this.assignmentsService.complete(assignment.id), "Couldn't mark it complete.", (done) =>
+      `"${assignment.title}" completed. ${rewardText(done.reward)}`.trim(),
+    );
+  }
+
+  protected reopen(assignment: Assignment): void {
+    this.change(assignment, this.assignmentsService.reopen(assignment.id), "Couldn't reopen it.", () =>
+      `"${assignment.title}" is pending again.`,
+    );
+  }
+
+  protected edit(assignment: Assignment): void {
+    const data: EditAssignmentData = { assignment, subjects: this.subjects() };
+    this.dialog
+      .open(EditAssignmentDialog, { data, width: '640px' })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved !== true) return;
+        this.snackBar.open('Changes saved.', undefined, { duration: 3000 });
         this.load();
-      },
-      error: (error) => {
-        this.busyId.set(null);
-        this.fail(error, "Couldn't mark it complete. Please try again.");
-      },
-    });
+      });
+  }
+
+  protected confirmDelete(assignment: Assignment): void {
+    const data: ConfirmDialogData = {
+      title: `Delete "${assignment.title}"?`,
+      message: ["This can't be undone. XP you earned for it stays."],
+      confirmLabel: 'Delete assignment',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, width: '440px' })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed !== true) return;
+        this.change(assignment, this.assignmentsService.delete(assignment.id), "Couldn't delete it.", () =>
+          `"${assignment.title}" deleted.`,
+        );
+      });
   }
 
   protected load(): void {
@@ -88,6 +147,28 @@ export class AssignmentsPage implements OnInit {
       error: (error) => {
         this.loadError.set(apiErrorMessage(error, "Couldn't load your assignments. Please try again."));
         this.loading.set(false);
+      },
+    });
+  }
+
+  /** Runs one change to a row, with its buttons off meanwhile, then says what happened and reloads the list. */
+  private change<T>(
+    assignment: Assignment,
+    request: Observable<T>,
+    failure: string,
+    success: (result: T) => string,
+  ): void {
+    this.busyId.set(assignment.id);
+    request.subscribe({
+      next: (result) => {
+        this.busyId.set(null);
+        this.snackBar.open(success(result), undefined, { duration: 4000 });
+        this.load();
+      },
+      error: (error) => {
+        this.busyId.set(null);
+        this.fail(error, `${failure} Please try again.`);
+        this.load(); // it may have been changed or deleted on another device
       },
     });
   }

@@ -11,6 +11,8 @@ export interface Assignment {
   status: 'pending' | 'completed';
   /** Pending and due today or tomorrow, on the student's own calendar. */
   is_due_soon: boolean;
+  /** Pending and due before today. */
+  is_overdue: boolean;
   completed_at: string | null;
 }
 

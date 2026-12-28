@@ -54,6 +54,14 @@ def complete_assignment(
     return assignments_controller.complete_assignment(db, user, assignment_id)
 
 
+@assignments_router.post("/{assignment_id}/reopen", response_model=AssignmentOut)
+def reopen_assignment(
+    assignment_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> AssignmentOut:
+    """Puts it back on the pending list. Safe to repeat; it never changes XP."""
+    return assignments_controller.reopen_assignment(db, user, assignment_id)
+
+
 @assignments_router.delete("/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_assignment(
     assignment_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)

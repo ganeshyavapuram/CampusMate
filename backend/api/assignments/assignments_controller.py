@@ -29,5 +29,9 @@ def complete_assignment(db: Session, user: User, assignment_id: str) -> Assignme
     return http_errors.run(lambda: assignments_service.complete_assignment(db, user, assignment_id))
 
 
+def reopen_assignment(db: Session, user: User, assignment_id: str) -> AssignmentOut:
+    return http_errors.run(lambda: assignments_service.reopen_assignment(db, user, assignment_id))
+
+
 def delete_assignment(db: Session, user: User, assignment_id: str) -> None:
     http_errors.run(lambda: assignments_service.delete_assignment(db, user, assignment_id))

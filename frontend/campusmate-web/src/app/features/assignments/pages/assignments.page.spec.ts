@@ -12,6 +12,7 @@ const pending: Assignment = {
   due_date: '2099-01-15',
   status: 'pending',
   is_due_soon: false,
+  is_overdue: false,
   completed_at: null,
 };
 const dbms: Subject = { id: 's1', name: 'DBMS', is_weak_subject: false, exam_date: null };
@@ -37,9 +38,11 @@ describe('AssignmentsPage', () => {
 
   it('lists the title, subject, due date and status of each assignment', () => {
     const page = render([pending, completed]);
-    const rows = page.all('assignment').map((row) => row.textContent?.replace(/\s+/g, ' '));
-    expect(rows[0]).toMatch(/ER diagram.*Pending.*DBMS · Due Thu 15 Jan 2099.*Chapter 3/);
-    expect(rows[1]).toMatch(/Essay.*Completed/);
+    expect(page.all('assignment').length).toBe(1);
+    expect(page.text('assignment')).toMatch(/ER diagram.*Pending.*DBMS · Due Thu 15 Jan 2099.*Chapter 3/);
+    page.get('show-completed').querySelector('button')!.click();
+    page.fixture.detectChanges();
+    expect(page.text('assignment')).toMatch(/Essay.*Completed/);
   });
 
   it('says so when there are none', () => {
@@ -119,6 +122,43 @@ describe('AssignmentsPage', () => {
     page.click('complete');
     page.reply('POST', '/assignments/a1/complete', null, 500);
     expect(page.messages).toEqual(["Couldn't mark it complete. Please try again."]);
+    page.reply('GET', '/assignments', [pending]);
     expect(page.get<HTMLButtonElement>('complete').disabled).toBe(false);
+  });
+
+  it('labels an overdue assignment', () => {
+    const page = render([{ ...pending, is_overdue: true }]);
+    expect(page.text('overdue')).toBe('Overdue');
+    expect(page.all('due-soon').length).toBe(0);
+  });
+
+  it('reopens a completed assignment', () => {
+    const page = render([completed]);
+    page.get('show-completed').querySelector('button')!.click();
+    page.fixture.detectChanges();
+    page.click('reopen');
+    page.reply('POST', '/assignments/a2/reopen', pending);
+    page.reply('GET', '/assignments', [pending]);
+    expect(page.text('empty')).toBe('No completed assignments yet');
+  });
+
+  it('deletes only after confirming', () => {
+    const page = render([pending]);
+    page.dialogResult = undefined;
+    page.click('delete');
+    page.expectNoRequests();
+    page.dialogResult = true;
+    page.click('delete');
+    page.reply('DELETE', '/assignments/a1', null, 204);
+    page.reply('GET', '/assignments', []);
+    expect(page.text('empty')).toBe('No assignments yet');
+  });
+
+  it('reloads the list after an edit is saved', () => {
+    const page = render([pending]);
+    page.click('edit');
+    expect(page.dialogs).toEqual([{ assignment: pending, subjects: [dbms] }]);
+    page.reply('GET', '/assignments', [{ ...pending, title: 'ER diagram v2' }]);
+    expect(page.text('title')).toBe('ER diagram v2');
   });
 });
