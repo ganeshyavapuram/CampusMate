@@ -5,3 +5,5 @@ format the prompts ask for. When an OpenRouter key is available, replace each `*
 reply, keeping the subject ids and dates the tests expect.
 
 - `timetable_ok.json`: made on 2026-10-19 for `dbms` (weak, exam 24 Oct) and `maths` (exam 26 Oct)
+- `typed_notes.pdf`: one page with two typed sentences
+- `scanned_notes.pdf`: one page with a grey shape and no text, like a scan

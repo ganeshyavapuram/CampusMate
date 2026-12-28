@@ -1,10 +1,11 @@
 """Request and response models for assignments (US-024)."""
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from api.gamification.gamification_schemas import CompletionReward
+from core.schema_types import UtcDateTime
 
 AssignmentStatus = Literal["pending", "completed"]
 
@@ -44,7 +45,7 @@ class AssignmentOut(BaseModel):
     description: str | None
     due_date: date
     status: AssignmentStatus
-    completed_at: datetime | None
+    completed_at: UtcDateTime | None
 
 
 class AssignmentCompleted(AssignmentOut):

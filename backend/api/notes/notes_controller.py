@@ -1,0 +1,23 @@
+"""Calls the notes services and turns their errors into HTTP responses."""
+from fastapi import UploadFile
+from sqlalchemy.orm import Session
+
+from api.notes import notes_service
+from api.notes.notes_schemas import NoteDetail, NoteOut
+from core import http_errors
+from db.models import User
+from utils.file_validation import MAX_BYTES
+
+
+def list_notes(db: Session, user: User) -> list[NoteOut]:
+    return notes_service.list_notes(db, user)
+
+
+def get_note(db: Session, user: User, note_id: str) -> NoteDetail:
+    return http_errors.run(lambda: notes_service.get_note(db, user, note_id))
+
+
+def upload_note(db: Session, user: User, subject_id: str, file: UploadFile) -> NoteDetail:
+    # One byte over the limit is enough to know the file is too large.
+    content = file.file.read(MAX_BYTES + 1)
+    return http_errors.run(lambda: notes_service.upload_note(db, user, subject_id, file.filename or "", content))

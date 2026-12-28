@@ -1,0 +1,62 @@
+"""Notes business rules. Every query is limited to the signed-in student (ADR-011)."""
+from pathlib import PurePath
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from api.notes.notes_schemas import NoteDetail, NoteOut
+from db.models import Note, Subject, User
+from db.ownership import get_owned_child, get_owned_subject
+from utils.dates import utc_now
+from utils.file_storage import delete_files, save_file
+from utils.file_validation import check_note_file
+
+
+def list_notes(db: Session, user: User) -> list[NoteOut]:
+    """The student's notes, newest first."""
+    query = (
+        select(Note.id, Note.subject_id, Subject.name.label("subject_name"), Note.title, Note.uploaded_at)
+        .join(Subject, Note.subject_id == Subject.id)
+        .where(Subject.user_id == user.id)
+        .order_by(Note.uploaded_at.desc(), Note.title, Note.id)
+    )
+    return [NoteOut(**row._mapping) for row in db.execute(query)]
+
+
+def get_note(db: Session, user: User, note_id: str) -> NoteDetail:
+    return _to_detail(db, find_note(db, user, note_id))
+
+
+def upload_note(db: Session, user: User, subject_id: str, filename: str, content: bytes) -> NoteDetail:
+    """Checks the file, then saves the note. Nothing is saved for a rejected file (US-023)."""
+    subject = get_owned_subject(db, user, subject_id)
+    extension = check_note_file(filename, content)
+    stored = save_file(user.id, extension, content)
+    note = Note(subject_id=subject.id, title=_title_from(filename), file_url=stored, uploaded_at=utc_now())
+    db.add(note)
+    try:
+        db.commit()
+    except Exception:
+        delete_files([stored] if stored else [])
+        raise
+    return _to_detail(db, note)
+
+
+def find_note(db: Session, user: User, note_id: str) -> Note:
+    return get_owned_child(db, user, Note, note_id, "Note")
+
+
+def _title_from(filename: str) -> str:
+    """The file's own name; some browsers send a whole path."""
+    return PurePath(filename.replace("\\", "/")).name[:150]
+
+
+def _to_detail(db: Session, note: Note) -> NoteDetail:
+    return NoteDetail(
+        id=note.id,
+        subject_id=note.subject_id,
+        subject_name=db.get(Subject, note.subject_id).name,
+        title=note.title,
+        uploaded_at=note.uploaded_at,
+        summary=note.ai_summary,
+    )

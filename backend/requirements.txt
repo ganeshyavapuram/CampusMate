@@ -13,5 +13,8 @@ psycopg[binary]==3.3.10
 # Calls to the AI models (utils/ai_client.py); the API tests use it too
 httpx==0.28.1
 
+# Note uploads
+python-multipart==0.0.37
+
 # Tests
 pytest==9.1.1

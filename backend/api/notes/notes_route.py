@@ -1,0 +1,33 @@
+"""Notes URLs."""
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from sqlalchemy.orm import Session
+
+from api.auth.auth_dependency import get_current_user
+from api.notes import notes_controller
+from api.notes.notes_schemas import NoteDetail, NoteOut
+from db.database import get_db
+from db.models import User
+
+notes_router = APIRouter(prefix="/notes", tags=["notes"])
+
+
+@notes_router.get("", response_model=list[NoteOut])
+def list_notes(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[NoteOut]:
+    """The student's notes, newest first."""
+    return notes_controller.list_notes(db, user)
+
+
+@notes_router.post("", response_model=NoteDetail, status_code=status.HTTP_201_CREATED)
+def upload_note(
+    subject_id: str = Form(),
+    file: UploadFile = File(),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> NoteDetail:
+    """Uploads a PDF or .txt file up to 10 MB. 422 for any other file; 404 if the subject isn't the student's."""
+    return notes_controller.upload_note(db, user, subject_id, file)
+
+
+@notes_router.get("/{note_id}", response_model=NoteDetail)
+def get_note(note_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> NoteDetail:
+    return notes_controller.get_note(db, user, note_id)

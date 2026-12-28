@@ -1,14 +1,14 @@
 """Response models for rewards (US-036 to US-038)."""
-from datetime import datetime
-
 from pydantic import BaseModel
+
+from core.schema_types import UtcDateTime
 
 
 class BadgeOut(BaseModel):
     code: str
     name: str
     condition: str
-    earned_at: datetime | None
+    earned_at: UtcDateTime | None
 
 
 class RewardsOut(BaseModel):

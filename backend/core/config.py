@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # AI requests each student may make per day, because the free quota is shared (ADR-024).
     ai_daily_limit: int = Field(default=20, ge=1)
 
+    # Where original note files are kept, relative to backend/. Empty: don't keep them (ADR-014).
+    upload_dir: str = "uploads"
+
     @property
     def ai_models(self) -> list[str]:
         """The main model first, then the fallbacks."""

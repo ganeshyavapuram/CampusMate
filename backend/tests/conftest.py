@@ -26,6 +26,16 @@ def client() -> TestClient:
     return TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def upload_dir(tmp_path, monkeypatch):
+    """Uploaded files go to a temporary folder, never to backend/uploads."""
+    from core.config import get_settings
+
+    folder = tmp_path / "uploads"
+    monkeypatch.setattr(get_settings(), "upload_dir", str(folder))
+    return folder
+
+
 @pytest.fixture()
 def db_session():
     Base.metadata.create_all(engine)
